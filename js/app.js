@@ -461,7 +461,6 @@ function viewRoom(r) {
       <p class="note">방의 기운은 각자 태어난 날의 하늘 글자로 셌어요</p>
     </section>` : ''}
 
-    <p class="fine center">${esc(COPY.notForHiring)}</p>
   </section>`;
   if (r.q.get('new')) setTimeout(() => openSheet(`<h2>병풍을 펼쳤어요</h2>
     <p class="pair-sub">링크를 단톡방에 올리면 친구들이 한 폭씩 채워요<br>친구가 패를 넣으면 새 링크가 다시 올라와요</p>
