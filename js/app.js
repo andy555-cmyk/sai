@@ -1,0 +1,704 @@
+// 기운패 — 화면 전체. 서버 없이 주소(#)와 이 기기 저장소만 쓴다
+import { fromBirth, iljuHanja, iljuKo, STEM_HANJA, BRANCH_HANJA } from './saju.js';
+import { fourPillars, stemHap, branchHap, hapResult, SAMHAP } from './pillars.js';
+import { pairOf, PAIR_NAME, assignTitles, guiinFor, diagnose, EL_ORDER } from './rel.js';
+import { encodeRoom, decodeRoom, newRoomId, cleanNick, cleanRoomName, addMember, roomFull, loadStore, saveStore, NICK_MAX, ROOM_NAME_MAX, MAX_MEMBERS } from './room.js';
+import { STEMS, BRANCHES, ILJU_LINES, ELEMENT_ROLE, PAIRS, TITLES, GROUP, COPY } from './content.js';
+import { ELS, SCENES, rarityOf, josa, KNUM } from './data.js';
+import { cardSVG, cardBackSVG, byeongSVG, charSrc, elIcon, PANEL } from './art.js';
+import { cardBlob, roomBlob } from './share.js';
+
+const $ = (s, el = document) => el.querySelector(s);
+const app = $('#app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const motionOff = new URLSearchParams(location.search).has('motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+if (motionOff) document.documentElement.classList.add('still');
+
+let store = loadStore();
+const save = () => saveStore(store);
+const elOfIdx = (idx) => Math.floor((idx % 10) / 2);
+
+// ── 패 정보 ─────────────────────────────────────
+export function paeInfo(idx, counts) {
+  const st = STEMS[idx % 10], br = BRANCHES[idx % 12];
+  return {
+    idx, no: idx + 1, hanja: iljuHanja(idx), ko: iljuKo(idx),
+    name: st.name, season: br.season, title: `${br.season}의 ${st.name}`,
+    line: ILJU_LINES[iljuHanja(idx)], st, br, el: elOfIdx(idx),
+    counts, rare: counts ? rarityOf(counts) : null,
+  };
+}
+
+function countText(counts) {
+  return counts.map((c, e) => `${ELS[e].word} ${c}`).join(' · ');
+}
+
+// 카드 한 장(HTML 글자 + SVG 그림)
+function paeHTML(idx, counts, { mini = false, back = false, flip = false, cls = '' } = {}) {
+  const p = paeInfo(idx, counts);
+  const front = `<div class="pae-face pae-front">${cardSVG({ idx, counts: counts || [0, 0, 0, 0, 0], img: charSrc(idx % 10, mini) })}
+    <span class="pae-no">제${p.no}호</span>
+    <span class="pae-seal" aria-hidden="true"><i>${p.hanja[0]}</i><i>${p.hanja[1]}</i></span>
+    ${p.rare && !mini ? `<span class="pae-rare">드문 패</span>` : ''}
+    <p class="pae-name"><small>${esc(p.season)}의</small>${esc(p.name)}</p>
+    ${mini ? '' : `<p class="pae-line">${esc(p.line)}</p>`}
+    ${counts && !mini ? `<p class="pae-cnt">${countText(counts)}</p>` : ''}
+  </div>`;
+  if (!back && !flip) return `<figure class="pae ${mini ? 'pae--mini' : ''} ${cls}" aria-label="${esc(p.title)} 기운패">${front}</figure>`;
+  return `<figure class="pae pae--flip ${flip ? '' : 'is-back'} ${cls}" aria-label="${esc(p.title)} 기운패">
+    <div class="pae-turn">${front}<div class="pae-face pae-back">${cardBackSVG()}<span class="pae-backname">기운패</span></div></div></figure>`;
+}
+
+// 작은 칸(카드첩·목록)
+function thumbHTML(idx, { locked = false } = {}) {
+  const sc = SCENES[idx % 12];
+  if (locked) return `<span class="thumb is-locked"><b>${idx + 1}</b></span>`;
+  return `<span class="thumb" style="--s0:${sc.sky[0]};--s1:${sc.sky[1]};--g:${sc.ground}"><img src="${charSrc(idx % 10, true)}" alt="" loading="lazy" width="80" height="80"><b>${iljuHanja(idx)}</b></span>`;
+}
+
+// ── 길 찾기 ─────────────────────────────────────
+function parseHash() {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path, q] = h.split('?');
+  const parts = path.split('/');
+  return { name: parts[0] || 'home', arg: parts.slice(1).join('/'), q: new URLSearchParams(q || '') };
+}
+
+function render() {
+  closeSheet(true);
+  const r = parseHash();
+  const view = VIEWS[r.name] || VIEWS.home;
+  document.body.dataset.view = r.name;
+  view(r);
+  updateNav();
+  window.scrollTo(0, 0);
+  app.focus({ preventScroll: true });
+}
+addEventListener('hashchange', render);
+
+function updateNav() {
+  const n = Object.keys(store.dex).length;
+  $('#dexN').textContent = n ? `${n}` : '';
+  $('#navMe').hidden = !store.me;
+}
+
+// ── 홈 ─────────────────────────────────────────
+const SAMPLE = [
+  { idx: 42, counts: [1, 3, 2, 1, 1] }, // 丙午
+  { idx: 39, counts: [2, 0, 1, 1, 2] }, // 癸卯
+  { idx: 36, counts: [1, 0, 2, 2, 1] }, // 庚子
+];
+const DEMO_ROOM = [
+  { nick: '서연', idx: 42 }, { nick: '민호', idx: 36 }, { nick: '도윤', idx: 39 }, { nick: '하린', idx: 4 }, { nick: '지우', idx: 21 },
+];
+
+function viewHome() {
+  const fan = SAMPLE.map((s, i) => paeHTML(s.idx, s.counts, { mini: true, cls: `fan fan-${i}` })).join('');
+  const demoTitles = assignTitles(DEMO_ROOM);
+  const demoSlots = DEMO_ROOM.map((m) => ({ stem: m.idx % 10 })).concat([{ empty: true }]);
+  const dom = diagnose(DEMO_ROOM);
+  const sampleOwned = new Set([42, 36, 39, 4, 21, 13, 57, 30]);
+  app.innerHTML = `
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>불이 셋 물이 하나<br>내 사주는 어떤 패일까</h1>
+      <p class="lead">생일을 넣으면 예순 장 중 내 패 한 장이 나와요<br>단톡방에 꺼내면 우리 방 병풍이 펼쳐져요</p>
+      <div class="cta">
+        <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
+        <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
+      </div>
+      <p class="fine">${esc(COPY.privacyLine)}</p>
+    </div>
+    <div class="hero-fan" aria-hidden="true">${fan}</div>
+  </section>
+
+  <section class="sec read">
+    <div class="read-card">${paeHTML(36, [1, 0, 2, 2, 1])}</div>
+    <div class="read-text">
+      <h2>패 한 장에 담긴 것</h2>
+      <dl class="readlist">
+        <div><dt><span class="mk mk-no">제37호</span></dt><dd>예순 가지 일주 가운데 몇 번째인지</dd></div>
+        <div><dt><span class="mk mk-seal">庚子</span></dt><dd>붉은 도장은 태어난 날의 두 글자</dd></div>
+        <div><dt><span class="mk">그림</span></dt><dd>나와 같이 다니는 기운 친구, 열 가지 중 하나</dd></div>
+        <div><dt><span class="mk">하늘빛</span></dt><dd>태어난 날이 품은 계절과 때, 열두 가지</dd></div>
+        <div><dt><span class="mk mk-bead">${elIcon(2, 18)}${elIcon(3, 18)}${elIcon(4, 18)}</span></dt><dd>네 기둥 여덟 글자를 기운별로 센 구슬, 태어난 시간을 모르면 여섯 개</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="sec demo">
+    <h2>단톡방에 꺼내면 병풍이 펼쳐져요</h2>
+    <p class="sec-sub">한 사람이 한 폭씩, 패를 넣을수록 병풍이 채워져요</p>
+    ${byeongBlock(demoSlots, dom, DEMO_ROOM.map((m) => m.nick).concat(['빈자리']), { demo: true })}
+    <ul class="demo-titles">
+      ${DEMO_ROOM.map((m, i) => `<li><b>${esc(m.nick)}</b><span>${TITLES[demoTitles[i]].name}</span></li>`).join('')}
+    </ul>
+    <p class="note">누가 누구의 귀인인지는 방에 들어온 사람에게만 보여요</p>
+  </section>
+
+  <section class="sec friends">
+    <h2>열 가지 기운 친구</h2>
+    <p class="sec-sub">태어난 날의 하늘 글자가 친구를 정해요</p>
+    <ul class="friend-strip">
+      ${STEMS.map((s, i) => `<li style="--c:${ELS[Math.floor(i / 2)].color}"><img src="${charSrc(i, true)}" alt="" loading="lazy" width="120" height="120"><b>${s.name}</b><span>${esc(s.tagline)}</span></li>`).join('')}
+    </ul>
+  </section>
+
+  <section class="sec dexpromo">
+    <div>
+      <h2>친구 패를 볼 때마다<br>카드첩이 한 칸씩</h2>
+      <p class="sec-sub">예순 칸 중 몇 칸까지 모일까요<br>같은 방 친구들 패가 그대로 모여요</p>
+      <a class="btn btn-sub" href="#/dex">내 카드첩 열기</a>
+    </div>
+    <div class="dexmini" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => thumbHTML(i, { locked: !sampleOwned.has(i) })).join('')}</div>
+  </section>`;
+}
+
+// ── 패 받기(입력) ───────────────────────────────
+function viewMake(r) {
+  const proxy = r.q.get('mode') === 'proxy';
+  const roomCode = r.q.get('r') || '';
+  const next = r.q.get('next') || '';
+  const yearNow = new Date().getFullYear();
+  const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
+  const months = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join('');
+  const hours = Array.from({ length: 24 }, (_, i) => `<option value="${i}">${i}시</option>`).join('');
+  const mins = Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${String(i * 5).padStart(2, '0')}분</option>`).join('');
+  app.innerHTML = `
+  <section class="make">
+    <h1>${proxy ? '친구 패 대신 넣기' : '내 기운패 받기'}</h1>
+    <p class="lead">${proxy ? '친구에게 먼저 물어보고 넣어 주세요<br>생일은 이 기기에서 계산만 하고 남기지 않아요' : '생일만 있으면 돼요, 태어난 시간을 알면 구슬이 두 개 더 생겨요'}</p>
+    <form id="makeForm" class="form" novalidate>
+      <label class="field"><span>별명</span>
+        <input name="nick" maxlength="${NICK_MAX}" autocomplete="nickname" placeholder="단톡방에서 불리는 이름" value="${proxy ? '' : esc(store.me?.nick || '')}" required></label>
+      <fieldset class="field"><legend>생일</legend>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="cal" value="solar" checked><span>양력</span></label>
+          <label><input type="radio" name="cal" value="lunar"><span>음력</span></label>
+        </div>
+        <div class="ymd">
+          <input name="y" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1995" aria-label="태어난 해" required>
+          <select name="m" aria-label="태어난 달">${months}</select>
+          <select name="d" aria-label="태어난 날">${days}</select>
+        </div>
+        <label class="check leap" hidden><input type="checkbox" name="leap"><span>윤달이에요</span></label>
+      </fieldset>
+      <fieldset class="field"><legend>태어난 시간</legend>
+        <div class="hm">
+          <select name="h" aria-label="몇 시"><option value="">모름</option>${hours}</select>
+          <select name="mi" aria-label="몇 분" disabled>${mins}</select>
+        </div>
+        <label class="check late"><input type="checkbox" name="late"><span>시간은 모르지만 밤 11시 반은 넘었어요</span></label>
+      </fieldset>
+      <p class="err" id="makeErr" role="alert"></p>
+      <button class="btn btn-main btn-wide" type="submit">${proxy ? '친구 패 넣기' : '패 받기'}</button>
+      <p class="fine">${esc(COPY.privacyLine)}<br>${esc(COPY.notForHiring)}</p>
+    </form>
+  </section>`;
+  const f = $('#makeForm');
+  f.cal.forEach((x) => x.addEventListener('change', () => { $('.leap', f).hidden = f.cal.value !== 'lunar'; }));
+  f.h.addEventListener('change', () => {
+    const known = f.h.value !== '';
+    f.mi.disabled = !known;
+    $('.late', f).hidden = known;
+  });
+  f.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const nick = cleanNick(f.nick.value);
+    const err = $('#makeErr');
+    if (!nick) { err.textContent = '별명을 넣어 주세요'; f.nick.focus(); return; }
+    const y = +f.y.value;
+    if (!y || y < 1920 || y > Math.min(2030, yearNow)) { err.textContent = `태어난 해를 1920부터 ${Math.min(2030, yearNow)} 사이 숫자로 넣어 주세요`; f.y.focus(); return; }
+    const known = f.h.value !== '';
+    const late = !known && f.late.checked;
+    const b = fromBirth({ y, m: +f.m.value, d: +f.d.value, lunar: f.cal.value === 'lunar', leap: f.leap.checked, late: false });
+    if (!b.ok) { err.textContent = b.err; return; }
+    const time = known ? { h: +f.h.value, mi: +f.mi.value } : null;
+    const p = fourPillars(b.solar, time, late);
+    const card = { nick, idx: p.day, counts: p.counts, pillars: [p.year, p.month, p.day, p.hour], known, at: Date.now() };
+    if (proxy) {
+      const room = loadRoomByCode(roomCode);
+      if (!room) { location.hash = '#/'; return; }
+      const ex = room.members.find((m) => m.nick === nick);
+      if (ex && ex.self) { err.textContent = '그 별명은 이미 본인이 넣었어요, 다른 별명으로 넣어 주세요'; return; }
+      if (!ex && roomFull(room)) { err.textContent = `한 방에는 ${MAX_MEMBERS}명까지예요`; return; }
+      addMember(room, { nick, idx: p.day, self: false, counts: p.counts });
+      putRoom(room);
+      toast(`${nick} 패를 넣었어요`);
+      location.hash = '#/r/' + encodeRoom(room) + '?joined=1';
+      return;
+    }
+    store.me = card;
+    store.dex[p.day] = store.dex[p.day] || Date.now();
+    store.fresh = true;
+    save();
+    const q = roomCode ? `?r=${roomCode}` : next ? `?next=${next}` : '';
+    location.hash = '#/reveal' + q;
+  });
+}
+
+// ── 공개 연출: 짐작 → 뒤집기 ─────────────────────
+function viewReveal(r) {
+  if (!store.me) { location.hash = '#/make'; return; }
+  const me = store.me;
+  app.innerHTML = `
+  <section class="reveal">
+    <p class="eyebrow">${esc(me.nick)}의 기운패</p>
+    <h1 class="reveal-q">뒤집기 전에 찍어 봐요<br>내 패에 가장 많은 기운은</h1>
+    <div class="guess" role="group" aria-label="가장 많을 것 같은 기운">
+      ${ELS.map((e, i) => `<button class="guess-b" data-g="${i}" style="--c:${e.color};--s:${e.soft}">${elIcon(i, 26)}<span>${e.word}</span></button>`).join('')}
+    </div>
+    <button class="linkbtn" data-g="-1">그냥 뒤집기</button>
+    <div class="reveal-stage">${paeHTML(me.idx, me.counts, { back: true, cls: 'big' })}</div>
+    <p class="reveal-res" aria-live="polite"></p>
+  </section>`;
+  app.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => flip(+b.dataset.g, r)));
+}
+
+function flip(g, r) {
+  const me = store.me;
+  const pae = $('.reveal .pae');
+  $('.guess').classList.add('is-done');
+  $('.linkbtn[data-g]').hidden = true;
+  $('.reveal-q').textContent = '태어난 날의 기운이 고른 패';
+  pae.classList.remove('is-back');
+  const mx = Math.max(...me.counts);
+  const tops = me.counts.map((c, e) => (c === mx ? e : -1)).filter((e) => e >= 0);
+  const topWords = tops.length > 1 ? josa(ELS[tops[0]].word, '과', '와') + ' ' + tops.slice(1).map((e) => ELS[e].word).join('·') : ELS[tops[0]].word;
+  let msg = '';
+  if (g >= 0) {
+    const gw = ELS[g].word;
+    msg = tops.includes(g)
+      ? `맞혔어요, ${josa(gw, '이', '가')} ${KNUM[mx]}`
+      : `${josa(topWords, '이', '가')} ${ro(KNUM[mx])} 가장 많았어요, ${josa(gw, '은', '는')} ${me.counts[g] ? KNUM[me.counts[g]] : '비어 있어요'}`;
+  }
+  setTimeout(() => {
+    $('.reveal-res').textContent = msg;
+    store.fresh = false;
+    save();
+    const q = r.q.get('r') ? `?r=${r.q.get('r')}` : r.q.get('next') ? `?next=${r.q.get('next')}` : '';
+    setTimeout(() => { location.hash = '#/me' + (q ? q + '&from=reveal' : '?from=reveal'); }, motionOff ? 600 : 2200);
+  }, motionOff ? 0 : 900);
+}
+
+// ── 내 패 ───────────────────────────────────────
+function viewMe(r) {
+  if (!store.me) { location.hash = '#/make'; return; }
+  const me = store.me;
+  const p = paeInfo(me.idx, me.counts);
+  const mx = Math.max(...me.counts);
+  const tops = me.counts.map((c, e) => (c === mx ? e : -1)).filter((e) => e >= 0);
+  const missing = me.counts.map((c, e) => (c === 0 ? e : -1)).filter((e) => e >= 0);
+  const roomCode = r.q.get('r');
+  const pil = me.pillars || [];
+  const pilName = ['태어난 해', '태어난 달', '태어난 날', '태어난 때'];
+  app.innerHTML = `
+  <section class="me">
+    <div class="me-card">${paeHTML(me.idx, me.counts, { cls: 'big' + (r.q.get('from') === 'reveal' ? ' land' : '') })}
+      <div class="me-act">
+        ${roomCode ? `<button class="btn btn-main btn-wide" data-act="join" data-r="${esc(roomCode)}">이 패로 방에 들어가기</button>` : `<button class="btn btn-main btn-wide" data-act="newroom">단톡방에 꺼내기</button>`}
+        <button class="btn btn-sub btn-wide" data-act="savecard">카드 이미지 저장</button>
+      </div>
+    </div>
+    <div class="me-text">
+      <p class="eyebrow">제${p.no}호 · ${p.ko} 일주 · ${esc(me.nick)}</p>
+      <h1>${esc(p.season)}의 ${esc(p.name)}</h1>
+      <p class="me-tag">${esc(p.st.tagline)}</p>
+      ${p.rare ? `<p class="me-rare"><b>드문 패</b>${esc(p.rare.label)}, ${p.rare.per}</p>` : ''}
+
+      <div class="block">
+        <h2>구슬 읽기</h2>
+        <ul class="beadread">
+          ${tops.map((e) => `<li>${elIcon(e, 22)}<p><b>${josa(ELS[e].word, '이', '가')} ${KNUM[mx]}, ${ELEMENT_ROLE[EL_ORDER[e]].role}</b>${esc(ELEMENT_ROLE[EL_ORDER[e]].line)}</p></li>`).join('')}
+          ${missing.length ? `<li>${missing.map((e) => elIcon(e, 22)).join('')}<p><b>${missing.map((e) => ELS[e].word).join('·')} 자리는 비어 있어요</b>${missing.map((e) => ELEMENT_ROLE[EL_ORDER[e]].role).join(', ')} 몫은 단톡방 친구에게 빌려요</p></li>` : ''}
+        </ul>
+        <p class="note">${me.known ? '네 기둥 여덟 글자를 기운별로 센 구슬이에요' : '태어난 시간을 몰라서 세 기둥 여섯 글자로 셌어요'}</p>
+      </div>
+
+      <div class="block">
+        <h2>기운 친구 ${esc(p.name)}</h2>
+        <ul class="traits">${p.st.traits.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <dl class="kv">
+          <div><dt>이럴 때 보여요</dt><dd>${esc(p.st.scene)}</dd></div>
+          <div><dt>가끔은</dt><dd>${esc(p.st.soft)}</dd></div>
+          <div><dt>그림 속 버릇</dt><dd>${esc(p.st.quirk)}</dd></div>
+          <div><dt>태어난 날의 결</dt><dd>${esc(p.br.mood)} ${esc(p.br.season)}</dd></div>
+        </dl>
+      </div>
+
+      <details class="block pillars">
+        <summary>패 뒷면, 네 기둥 보기</summary>
+        <ol class="pil">${pil.map((x, i) => x == null ? `<li><span>${pilName[i]}</span><b>모름</b></li>` : `<li><span>${pilName[i]}</span><b>${iljuHanja(x)}</b><small>${iljuKo(x)}</small></li>`).join('')}</ol>
+        <p class="note">${esc(COPY.ipchunNote)}</p>
+      </details>
+
+      <p class="me-links"><a href="#/make">다른 생일로 다시 받기</a><a href="#/dex">카드첩</a></p>
+    </div>
+  </section>`;
+  if (r.q.get('room')) openNewRoom();
+  if (r.q.get('next') === 'room' && r.q.get('from') === 'reveal') setTimeout(openNewRoom, 500);
+}
+
+// ── 방 ─────────────────────────────────────────
+function putRoom(room) {
+  store.rooms[room.id] = { ...room, at: Date.now() };
+  room.members.forEach((m) => { store.dex[m.idx] = store.dex[m.idx] || Date.now(); });
+  save();
+}
+function loadRoomByCode(code) {
+  const r = decodeRoom(code);
+  if (!r) return null;
+  const local = store.rooms[r.id];
+  if (local) {
+    // 이 기기에 있던 사람도 합친다(링크가 서로 달라도 잃지 않게)
+    for (const m of local.members) addMember(r, { ...m });
+    if (!r.target && local.target) r.target = local.target;
+  }
+  return r;
+}
+function meIn(room) {
+  if (!store.me) return -1;
+  return room.members.findIndex((m) => m.nick === store.me.nick && m.idx === store.me.idx);
+}
+const roomURL = (room) => `${location.origin}${location.pathname}#/r/${encodeRoom(room)}`;
+
+function slotsOf(room, mi) {
+  const n = room.members.length;
+  const total = Math.max(n, Math.min(MAX_MEMBERS, room.target || 0));
+  return Array.from({ length: total }, (_, i) => (i < n ? { stem: room.members[i].idx % 10, me: i === mi, i } : { empty: true }));
+}
+
+// 병풍을 화면 폭에 맞게 여러 줄로 나눈다
+function byeongBlock(slots, dg, names, { demo = false } = {}) {
+  const w = Math.min(document.documentElement.clientWidth, 1200);
+  const maxPer = w < 520 ? 3 : w < 820 ? 4 : 6;
+  const rows = Math.ceil(slots.length / maxPer);
+  const per = Math.ceil(slots.length / rows);
+  const dom = dg && dg.dominant ? EL_ORDER.indexOf(dg.dominant) : null;
+  let html = '';
+  for (let r = 0; r < rows; r++) {
+    const part = slots.slice(r * per, r * per + per);
+    if (!part.length) continue;
+    const vw = part.length * PANEL.W + PANEL.PAD * 2;
+    html += `<div class="byeong" style="--n:${part.length};--pad:${((PANEL.PAD / vw) * 100).toFixed(3)}%;aspect-ratio:${vw}/${PANEL.H + PANEL.PAD * 2}">
+      ${byeongSVG(part, dom, (s) => charSrc(s, true))}
+      <div class="byeong-hits">${part.map((s, k) => {
+        const i = r * per + k;
+        const nm = names[i] || '';
+        if (s.empty) return `<span class="hit is-empty"><em>빈자리</em></span>`;
+        return demo ? `<span class="hit"><em>${esc(nm)}</em></span>`
+          : `<button class="hit ${s.me ? 'is-me' : ''}" data-act="pair" data-i="${i}"><em>${s.me ? '<i class="me-dot" aria-hidden="true"></i>' : ''}${esc(nm)}</em></button>`;
+      }).join('')}</div></div>`;
+  }
+  return `<div class="byeong-wrap">${html}</div>`;
+}
+
+let curRoom = null;
+function viewRoom(r) {
+  const room = loadRoomByCode(r.arg);
+  if (!room) {
+    app.innerHTML = `<section class="sec empty"><h1>방 링크가 깨졌어요</h1><p class="lead">단톡방에 올라온 링크를 처음부터 끝까지 다시 눌러 주세요</p><a class="btn btn-main" href="#/">처음으로</a></section>`;
+    return;
+  }
+  putRoom(room);
+  curRoom = room;
+  // 합친 결과로 주소를 맞춰 둔다(주소창을 복사해도 다 들어가게)
+  const code = encodeRoom(room);
+  if (code !== r.arg) history.replaceState(null, '', `#/r/${code}${r.q.toString() ? '?' + r.q.toString() : ''}`);
+
+  const ms = room.members;
+  const n = ms.length;
+  const mi = meIn(room);
+  const titles = assignTitles(ms);
+  const dg = diagnose(ms);
+  const slots = slotsOf(room, mi);
+  const target = room.target || 0;
+  const gi = mi >= 0 ? guiinFor(ms, mi) : null;
+  const haps = hapPairs(ms);
+  const sam = samhapOf(ms);
+
+  app.innerHTML = `
+  <section class="room">
+    <div class="room-head">
+      <p class="eyebrow">단톡방 병풍</p>
+      <h1>${esc(room.name)}</h1>
+      <p class="room-count">${target > n ? `${target}명 중 <b>${n}명</b> 모였어요` : `<b>${n}명</b> 모였어요`}${n < 2 ? ', 친구 패가 들어오면 관계가 보여요' : ''}</p>
+    </div>
+    ${byeongBlock(slots, dg, ms.map((m) => m.nick))}
+    <p class="tapnote">${n >= 2 ? '병풍의 한 폭을 누르면 나와 무슨 사이인지 보여요' : ''}</p>
+
+    <div class="room-act">
+      ${mi >= 0
+        ? `<button class="btn btn-main" data-act="shareroom">${r.q.get('joined') ? '내 패가 들어간 새 링크 올리기' : '단톡방에 링크 올리기'}</button>
+           <a class="btn btn-sub" href="#/make?mode=proxy&r=${encodeRoom(room)}">친구 패 대신 넣기</a>`
+        : `<button class="btn btn-main" data-act="join" data-r="${encodeRoom(room)}">내 패 넣기</button>
+           <button class="btn btn-sub" data-act="shareroom">링크만 다시 보내기</button>`}
+      <button class="linkbtn" data-act="saveroom">병풍 그림 저장</button>
+    </div>
+    ${r.q.get('joined') ? `<p class="joined">새 링크를 단톡방에 올려야 다른 사람 화면에도 이 패가 보여요</p>` : ''}
+
+    ${gi ? `<section class="block guiin">
+      <h2>나의 귀인</h2>
+      ${guiinHTML(ms, mi, gi)}
+    </section>` : mi < 0 && n >= 2 ? `<section class="block guiin is-locked"><h2>나의 귀인</h2><p>내 패를 넣으면 이 방에서 누가 내 귀인인지 보여요</p></section>` : ''}
+
+    ${n >= 3 ? `<section class="block">
+      <h2>이 방의 자리</h2>
+      <ul class="titles">${ms.map((m, i) => {
+        const t = TITLES[titles[i]];
+        return `<li class="${i === mi ? 'is-me' : ''}"><span class="t-name">${esc(m.nick)}${i === mi ? '<i class="me-dot" aria-hidden="true"></i>' : ''}</span><b class="t-title">${t.name}</b><p>${esc(t.desc)}${i === mi ? `<small>${esc(t.how)}, ${esc(t.soothe)}</small>` : ''}</p></li>`;
+      }).join('')}</ul>
+    </section>` : ''}
+
+    ${n >= 2 ? `<section class="block diag">
+      <h2>${n === 2 ? esc(GROUP.duoTitle) : dg.dominant ? esc(GROUP.dominant[dg.dominant]) : '고르게 섞인 방'}</h2>
+      <p class="diag-line">${n === 2 ? pairLine(ms[0], ms[1]) : dg.dominant ? esc(GROUP.dominantLine[dg.dominant]) : esc(GROUP.balanced)}</p>
+      <ul class="elcount">${dg.counts.map((c, e) => `<li class="${c ? '' : 'is-zero'}">${elIcon(e, 22)}<span>${ELS[e].word}</span><b>${c}</b></li>`).join('')}</ul>
+      ${dg.complete ? `<p class="badge"><b>${esc(GROUP.complete.title)}</b>${esc(GROUP.complete.line)}</p>` : ''}
+      ${sam.map((s) => `<p class="badge"><b>삼합</b>${s.text}</p>`).join('')}
+      ${haps.length ? `<p class="badge"><b>합</b>${haps.map((h) => `${esc(ms[h.a].nick)}${josaWa(ms[h.a].nick)} ${esc(ms[h.b].nick)}`).join(', ')} 사이에 합이 났어요</p>` : ''}
+      ${dg.missing.length ? `<ul class="missing">${dg.missing.map((e) => `<li>${elIcon(EL_ORDER.indexOf(e), 20)}${esc(GROUP.missing[e])}</li>`).join('')}</ul>` : ''}
+      <p class="note">방의 기운은 각자 태어난 날의 하늘 글자로 셌어요</p>
+    </section>` : ''}
+
+    <p class="fine center">${esc(COPY.notForHiring)}</p>
+  </section>`;
+  if (r.q.get('new')) setTimeout(() => openSheet(`<h2>병풍을 펼쳤어요</h2>
+    <p class="pair-sub">링크를 단톡방에 올리면 친구들이 한 폭씩 채워요<br>친구가 패를 넣으면 새 링크가 다시 올라와요</p>
+    <button class="btn btn-main btn-wide" data-act="shareroom">단톡방에 링크 올리기</button>`), motionOff ? 0 : 450);
+}
+
+function pairLine(a, b) {
+  const p = pairOf(a, b);
+  if (p.kind === 'same') return esc(PAIRS.same[p.key].scene);
+  return esc(PAIRS[p.kind][p.key].scene);
+}
+
+const GUIIN_HEAD = { grow: '나를 키워 주는 귀인', lean: '기대기 편한 귀인', firm: '나를 단단하게 하는 귀인', shine: '같이 빛나는 귀인', stage: '같이 크는 귀인' };
+function guiinHTML(ms, mi, gi) {
+  const other = ms[gi.j];
+  const p = gi.pair;
+  let line = '';
+  if (p.kind === 'same') line = PAIRS.same[p.key].scene;
+  else if (p.kind === 'gen') line = p.dir === 'in' ? PAIRS.gen[p.key].taker : PAIRS.gen[p.key].giver;
+  else line = PAIRS.ctl[p.key].scene;
+  return `<button class="guiin-card" data-act="pair" data-i="${gi.j}">
+    ${thumbHTML(other.idx)}
+    <span class="g-text"><small>${GUIIN_HEAD[gi.type]}</small><b>${esc(other.nick)}</b><span>${esc(line)}</span></span></button>`;
+}
+
+function hapPairs(ms) {
+  const out = [];
+  for (let a = 0; a < ms.length; a++) for (let b = a + 1; b < ms.length; b++) {
+    if (stemHap(ms[a].idx, ms[b].idx) || branchHap(ms[a].idx, ms[b].idx)) out.push({ a, b });
+  }
+  return out.slice(0, 4);
+}
+const EL_WORD = ELS.map((e) => e.word);
+function samhapOf(ms) {
+  const brs = new Set(ms.map((m) => m.idx % 12));
+  return SAMHAP.filter((s) => s.set.every((b) => brs.has(b))).map((s) =>
+    ({ text: `${s.set.map((b) => BRANCH_HANJA[b]).join('')}이 모여 ${EL_WORD[s.el]} 기운 한 판이 섰어요` }));
+}
+
+// 짝 보기(병풍 한 폭을 눌렀을 때)
+function openPair(i) {
+  const room = curRoom;
+  const ms = room.members;
+  const m = ms[i];
+  const mi = meIn(room);
+  const titles = assignTitles(ms);
+  let body = '';
+  if (mi < 0 || mi === i) {
+    const t = titles[i] ? TITLES[titles[i]] : null;
+    body = `<div class="pair-one">${paeHTML(m.idx, m.counts, { cls: 'sheetcard' })}</div>
+      <h2>${esc(m.nick)}${mi === i ? ' (나)' : ''}</h2>
+      <p class="pair-sub">${esc(paeInfo(m.idx).title)}${t ? ` · 이 방의 ${t.name}` : ''}</p>
+      ${mi < 0 ? `<p class="note">내 패를 넣으면 ${esc(m.nick)}${josaWa(m.nick)} 무슨 사이인지 보여요</p>` : ''}`;
+  } else {
+    const me = ms[mi];
+    const p = pairOf(me, m);
+    let scene, mine = '', tip, common = '';
+    if (p.kind === 'same') { scene = PAIRS.same[p.key].scene; tip = PAIRS.same[p.key].tip; }
+    else if (p.kind === 'gen') { const g = PAIRS.gen[p.key]; scene = g.scene; mine = p.dir === 'in' ? g.taker : g.giver; tip = g.tip; }
+    else { const c = PAIRS.ctl[p.key]; scene = c.scene; tip = c.tip; common = c.common; }
+    const sh = stemHap(me.idx, m.idx), bh = branchHap(me.idx, m.idx);
+    const hapLine = sh ? `하늘 글자 ${STEM_HANJA[me.idx % 10]}${STEM_HANJA[m.idx % 10]}가 합을 이뤄 ${EL_WORD[hapResult(me.idx, m.idx)]} 기운이 새로 생기는 짝`
+      : bh ? `땅 글자 ${BRANCH_HANJA[me.idx % 12]}${BRANCH_HANJA[m.idx % 12]}가 서로 끌어당기는 육합 짝` : '';
+    body = `<div class="pair-two">${paeHTML(me.idx, me.counts, { mini: true, cls: 'sheetcard pae--bare' })}${sh || bh ? '<span class="hap-seal" aria-hidden="true">合</span>' : '<span class="pair-x" aria-hidden="true"></span>'}${paeHTML(m.idx, m.counts, { mini: true, cls: 'sheetcard pae--bare' })}</div>
+      <p class="pair-kind">${PAIR_NAME[p.kind]}</p>
+      <h2>나와 ${esc(m.nick)}</h2>
+      ${hapLine ? `<p class="hapline"><b>합</b>${hapLine}</p>` : ''}
+      <p class="pair-scene">${esc(scene)}</p>
+      ${mine ? `<p class="pair-mine">${esc(mine)}</p>` : ''}
+      ${common ? `<p class="pair-common"><b>둘의 같은 점</b>${esc(common)}</p>` : ''}
+      <p class="pair-tip"><b>둘에게 한마디</b>${esc(tip)}</p>`;
+  }
+  openSheet(body);
+}
+function josaWa(w) { return josa(w, '과', '와').slice(w.length); }
+// 「셋으로」「둘로」 — ㄹ 받침은 「로」
+function ro(w) {
+  const c = w.charCodeAt(w.length - 1) - 0xac00;
+  if (c < 0 || c > 11171) return w + '로';
+  const j = c % 28;
+  return w + (j === 0 || j === 8 ? '로' : '으로');
+}
+
+// 새 방 만들기
+function openNewRoom() {
+  if (!store.me) { location.hash = '#/make?next=room'; return; }
+  openSheet(`<h2>단톡방에 꺼내기</h2>
+    <p class="pair-sub">방을 만들고 링크를 단톡방에 올리면 친구들이 한 폭씩 채워요</p>
+    <form id="roomForm" class="form">
+      <label class="field"><span>방 이름</span><input name="name" maxlength="${ROOM_NAME_MAX}" placeholder="우리 방" autocomplete="off"></label>
+      <label class="field"><span>단톡방 인원</span>
+        <select name="t"><option value="0">모름</option>${Array.from({ length: MAX_MEMBERS - 1 }, (_, i) => `<option value="${i + 2}">${i + 2}명</option>`).join('')}</select></label>
+      <button class="btn btn-main btn-wide" type="submit">병풍 펼치기</button>
+    </form>`);
+  $('#roomForm').addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const f = ev.target;
+    const room = { id: newRoomId(), name: cleanRoomName(f.name.value) || '우리 방', target: +f.t.value || 0, members: [] };
+    addMember(room, { nick: store.me.nick, idx: store.me.idx, self: true, counts: store.me.counts });
+    putRoom(room);
+    location.hash = '#/r/' + encodeRoom(room) + '?new=1';
+  });
+}
+
+function joinRoom(code) {
+  if (!store.me) { location.hash = `#/make?r=${code}`; return; }
+  const room = loadRoomByCode(code);
+  if (!room) return;
+  const ex = room.members.find((m) => m.nick === store.me.nick);
+  if (ex && ex.self && ex.idx !== store.me.idx) {
+    openSheet(`<h2>같은 별명이 이미 있어요</h2><p class="pair-sub">${esc(store.me.nick)}라는 별명으로 다른 패가 들어가 있어요, 별명을 바꿔서 다시 받아 주세요</p><a class="btn btn-main btn-wide" href="#/make?r=${code}">별명 바꾸기</a>`);
+    return;
+  }
+  if (!ex && roomFull(room)) { toast(`한 방에는 ${MAX_MEMBERS}명까지예요`); return; }
+  addMember(room, { nick: store.me.nick, idx: store.me.idx, self: true, counts: store.me.counts });
+  putRoom(room);
+  location.hash = '#/r/' + encodeRoom(room) + '?joined=1';
+}
+
+// ── 카드첩 ─────────────────────────────────────
+function viewDex() {
+  const got = store.dex;
+  const n = Object.keys(got).length;
+  app.innerHTML = `
+  <section class="dex">
+    <p class="eyebrow">카드첩</p>
+    <h1>예순 칸 중 <b>${n}</b>칸</h1>
+    <p class="lead">${n ? '단톡방에서 친구 패를 볼 때마다 한 칸씩 채워져요' : '내 패를 받고 단톡방 병풍을 펼치면 칸이 채워져요'}</p>
+    <ol class="dexgrid">${Array.from({ length: 60 }, (_, i) => got[i]
+      ? `<li><button data-act="dexcard" data-i="${i}" aria-label="제${i + 1}호 ${esc(paeInfo(i).title)}">${thumbHTML(i)}<span>${esc(STEMS[i % 10].name)}</span></button></li>`
+      : `<li>${thumbHTML(i, { locked: true })}<span class="sr">제${i + 1}호 빈칸</span></li>`).join('')}</ol>
+    ${store.me ? '' : '<a class="btn btn-main" href="#/make">내 기운패 받기</a>'}
+  </section>`;
+}
+
+// ── 아래에서 올라오는 판 ─────────────────────────
+const sheet = $('#sheet');
+function openSheet(html) {
+  sheet.innerHTML = `<div class="sheet-back" data-act="close"></div><div class="sheet-body" role="dialog" aria-modal="true"><button class="sheet-x" data-act="close" aria-label="닫기"></button>${html}</div>`;
+  sheet.hidden = false;
+  requestAnimationFrame(() => sheet.classList.add('is-open'));
+  document.body.classList.add('noscroll');
+  const f = sheet.querySelector('input,select,button:not(.sheet-x)');
+  (f || sheet.querySelector('.sheet-x')).focus({ preventScroll: true });
+}
+function closeSheet(now) {
+  if (sheet.hidden) return;
+  sheet.classList.remove('is-open');
+  document.body.classList.remove('noscroll');
+  if (now) { sheet.hidden = true; sheet.innerHTML = ''; return; }
+  setTimeout(() => { sheet.hidden = true; sheet.innerHTML = ''; }, 260);
+}
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+
+let toastT;
+export function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('is-on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('is-on'), 2600);
+}
+
+// ── 링크 보내기 ─────────────────────────────────
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+async function shareRoom() {
+  const room = curRoom;
+  const url = roomURL(room);
+  const text = `${room.name} 병풍에 내 패를 넣었어\n너의 귀인이 누군지 들어와서 봐`;
+  if (navigator.share) {
+    try { await navigator.share({ title: `${room.name} 병풍`, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  if (await copyText(`${text}\n${url}`)) { toast('링크를 복사했어요, 단톡방에 붙여 넣어 주세요'); return; }
+  openSheet(`<h2>링크를 길게 눌러 복사해 주세요</h2><textarea class="copybox" readonly>${esc(text + '\n' + url)}</textarea>`);
+}
+
+// ── 누름 처리 ───────────────────────────────────
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'close') return closeSheet();
+  if (act === 'pair') return openPair(+b.dataset.i);
+  if (act === 'newroom') return openNewRoom();
+  if (act === 'join') return joinRoom(b.dataset.r);
+  if (act === 'shareroom') return shareRoom();
+  if (act === 'dexcard') {
+    const i = +b.dataset.i;
+    return openSheet(`<div class="pair-one">${paeHTML(i, null, { cls: 'sheetcard' })}</div><h2>${esc(paeInfo(i).title)}</h2><p class="pair-sub">제${i + 1}호 · ${iljuKo(i)} 일주</p>`);
+  }
+  if (act === 'savecard') {
+    b.disabled = true;
+    try { await deliverImage(await cardBlob(store.me, paeInfo(store.me.idx, store.me.counts)), `기운패_${iljuKo(store.me.idx)}.png`, '내 기운패'); }
+    catch (err) { toast('그림을 만들지 못했어요, 다시 눌러 주세요'); }
+    finally { b.disabled = false; }
+    return;
+  }
+  if (act === 'saveroom') {
+    b.disabled = true;
+    try {
+      const ms = curRoom.members, mi = meIn(curRoom);
+      const blob = await roomBlob(curRoom, { titles: assignTitles(ms), dg: diagnose(ms), slots: slotsOf(curRoom, mi), mi });
+      await deliverImage(blob, `${curRoom.name}_병풍.png`, `${curRoom.name} 병풍`);
+    } catch (err) { toast('그림을 만들지 못했어요, 다시 눌러 주세요'); }
+    finally { b.disabled = false; }
+  }
+});
+
+// 그림 넘기기: 휴대폰은 공유 창, 안 되면 길게 눌러 저장
+async function deliverImage(blob, filename, title) {
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(blob);
+  openSheet(`<h2>그림을 길게 눌러 저장하세요</h2><img class="saved" src="${url}" alt="${esc(title)}"><a class="btn btn-sub btn-wide" href="${url}" download="${esc(filename)}">파일로 내려받기</a>`);
+}
+
+const VIEWS = { home: viewHome, make: viewMake, reveal: viewReveal, me: viewMe, r: viewRoom, dex: viewDex };
+
+// 화면 폭이 크게 바뀌면 병풍 줄 수를 다시 나눈다
+let lastW = document.documentElement.clientWidth;
+addEventListener('resize', () => {
+  const w = document.documentElement.clientWidth;
+  const band = (x) => (x < 520 ? 0 : x < 820 ? 1 : 2);
+  if (band(w) !== band(lastW) && /^(home|r)$/.test(parseHash().name)) { lastW = w; const y = scrollY; render(); scrollTo(0, y); }
+  lastW = w;
+});
+
+render();
+if (store.me) store.dex[store.me.idx] = store.dex[store.me.idx] || Date.now();
