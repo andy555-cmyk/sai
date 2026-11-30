@@ -83,75 +83,110 @@ function updateNav() {
 }
 
 // ── 홈 ─────────────────────────────────────────
-const SAMPLE = [
-  { idx: 42, counts: [1, 3, 2, 1, 1] }, // 丙午
-  { idx: 39, counts: [2, 0, 1, 1, 2] }, // 癸卯
-  { idx: 36, counts: [1, 0, 2, 2, 1] }, // 庚子
-];
+// 예시 방: 불 기운이 센 다섯 명(칭호 넷이 다르게 나온다)
 const DEMO_ROOM = [
-  { nick: '서연', idx: 42 }, { nick: '민호', idx: 36 }, { nick: '도윤', idx: 39 }, { nick: '하린', idx: 4 }, { nick: '지우', idx: 21 },
+  { nick: '하린', idx: 2 }, { nick: '민호', idx: 50 }, { nick: '서연', idx: 26 }, { nick: '도윤', idx: 9 }, { nick: '지우', idx: 43 },
 ];
+// 카드 해부: 점 위치는 카드 폭·높이에 대한 비율
+const ANAT = { idx: 2, counts: [2, 3, 1, 1, 1] };
+const ANAT_NOTES = [
+  { s: 'l', y: 0.15, x: 0.12, t: '제3호', d: '예순 가지 일주 가운데 몇 번째인지' },
+  { s: 'r', y: 0.155, x: 0.89, t: '도장', d: '태어난 날의 두 글자' },
+  { s: 'r', y: 0.3, x: 0.8, t: '하늘빛', d: '태어난 날이 품은 계절과 때, 열두 가지' },
+  { s: 'l', y: 0.47, x: 0.36, t: '기운 친구', d: '하늘 글자가 정하는<br>열 가지 친구 중 하나' },
+  { s: 'l', y: 0.68, x: 0.31, t: '패 이름', d: '계절과 친구를 합친 예순 가지 이름' },
+  { s: 'r', y: 0.878, x: 0.93, t: '구슬', d: '여덟 글자를 기운별로 센 수<br>시간을 모르면 여섯 개' },
+];
+
+// 접혔다 펼쳐지는 병풍(첫 화면 전용). 그림은 한 장을 폭마다 잘라 쓴다
+function foldHTML(members, empty = 1) {
+  const slots = members.map((m) => ({ stem: m.idx % 10 })).concat(Array.from({ length: empty }, () => ({ empty: true })));
+  const n = slots.length;
+  const bw = (n * PANEL.W + PANEL.PAD * 2) / PANEL.W;
+  const label = `${members.map((m) => m.nick).join(', ')}의 패가 모인 병풍`;
+  const panels = slots.map((s, i) => `<div class="fold-p${s.empty ? ' is-empty' : ''}" style="--i:${i};--o:${i % 2};--s:${i % 2 ? -1 : 1};--bx:${-(i + PANEL.PAD / PANEL.W).toFixed(4)}">${s.empty ? '' : `<img src="${charSrc(s.stem)}" alt="" width="521" height="640" decoding="async">`}<span>${s.empty ? '빈자리' : esc(members[i].nick)}</span></div>`).join('');
+  return `<div class="fold" style="--n:${n};--bw:${bw.toFixed(4)}" role="img" aria-label="${esc(label)}"><div class="fold-stage">${panels}</div></div>`;
+}
+function armFold(members, empty = 1) {
+  const f = $('.fold', app);
+  if (!f) return;
+  const slots = members.map((m) => ({ stem: m.idx % 10 })).concat(Array.from({ length: empty }, () => ({ empty: true })));
+  const dg = diagnose(members);
+  const dom = dg && dg.dominant ? EL_ORDER.indexOf(dg.dominant) : null;
+  const vw = slots.length * PANEL.W + PANEL.PAD * 2, vh = PANEL.H + PANEL.PAD * 2;
+  const svg = byeongSVG(slots, dom, null).replace('<svg ', `<svg width="${vw}" height="${vh}" `);
+  $('.fold-stage', f).style.setProperty('--art', `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`);
+  if (motionOff) { f.classList.add('is-open'); return; }
+  const io = new IntersectionObserver((es) => {
+    if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => f.classList.add('is-open'), 280); }
+  }, { threshold: 0.3 });
+  io.observe(f);
+}
 
 function viewHome() {
-  const fan = SAMPLE.map((s, i) => paeHTML(s.idx, s.counts, { mini: true, cls: `fan fan-${i}` })).join('');
-  const demoTitles = assignTitles(DEMO_ROOM);
-  const demoSlots = DEMO_ROOM.map((m) => ({ stem: m.idx % 10 })).concat([{ empty: true }]);
-  const dom = diagnose(DEMO_ROOM);
-  const sampleOwned = new Set([42, 36, 39, 4, 21, 13, 57, 30]);
+  const narrow = document.documentElement.clientWidth < 520;
+  const heroRoom = narrow ? DEMO_ROOM.slice(0, 3) : DEMO_ROOM;
+  const titles = assignTitles(DEMO_ROOM);
+  const sampleOwned = new Set([2, 50, 26, 9, 43, 13, 57, 30, 36]);
   app.innerHTML = `
   <section class="hero">
-    <div class="hero-copy">
-      <h1>불이 셋 물이 하나<br>내 사주는 어떤 패일까</h1>
-      <p class="lead">생일을 넣으면 예순 장 중 내 패 한 장이 나와요<br>단톡방에 꺼내면 우리 방 병풍이 펼쳐져요</p>
-      <div class="cta">
-        <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
-        <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
-      </div>
-      <p class="fine">${esc(COPY.privacyLine)}</p>
+    <h1><span class="thin">불이 셋 물이 하나</span><br>내 사주는 어떤 패일까</h1>
+    <p class="lead">생일을 넣으면 예순 장 중 내 패 한 장이 나와요<br>단톡방에 꺼내면 우리 방 병풍이 펼쳐져요</p>
+    <div class="cta">
+      <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
+      <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
     </div>
-    <div class="hero-fan" aria-hidden="true">${fan}</div>
+    ${foldHTML(heroRoom)}
   </section>
 
-  <section class="sec read">
-    <div class="read-card">${paeHTML(36, [1, 0, 2, 2, 1])}</div>
-    <div class="read-text">
+  <section class="sec sec-dark anat">
+    <div class="sec-in">
       <h2>패 한 장에 담긴 것</h2>
-      <dl class="readlist">
-        <div><dt><span class="mk mk-no">제37호</span></dt><dd>예순 가지 일주 가운데 몇 번째인지</dd></div>
-        <div><dt><span class="mk mk-seal">庚子</span></dt><dd>붉은 도장은 태어난 날의 두 글자</dd></div>
-        <div><dt><span class="mk">그림</span></dt><dd>나와 같이 다니는 기운 친구, 열 가지 중 하나</dd></div>
-        <div><dt><span class="mk">하늘빛</span></dt><dd>태어난 날이 품은 계절과 때, 열두 가지</dd></div>
-        <div><dt><span class="mk mk-bead">${elIcon(2, 18)}${elIcon(3, 18)}${elIcon(4, 18)}</span></dt><dd>네 기둥 여덟 글자를 기운별로 센 구슬, 태어난 시간을 모르면 여섯 개</dd></div>
-      </dl>
+      <p class="sec-sub">생일 하나로 여섯 가지가 정해져요</p>
+      <div class="anat-stage">
+        ${paeHTML(ANAT.idx, ANAT.counts)}
+        <ul class="anat-notes">
+          ${ANAT_NOTES.map((a) => `<li class="${a.s}" style="--y:${a.y * 100}%;--x:${a.x}"><b>${a.t}</b><span>${a.d}</span></li>`).join('')}
+        </ul>
+      </div>
     </div>
   </section>
 
-  <section class="sec demo">
-    <h2>단톡방에 꺼내면 병풍이 펼쳐져요</h2>
-    <p class="sec-sub">한 사람이 한 폭씩, 패를 넣을수록 병풍이 채워져요</p>
-    ${byeongBlock(demoSlots, dom, DEMO_ROOM.map((m) => m.nick).concat(['빈자리']), { demo: true })}
-    <ul class="demo-titles">
-      ${DEMO_ROOM.map((m, i) => `<li><b>${esc(m.nick)}</b><span>${TITLES[demoTitles[i]].name}</span></li>`).join('')}
-    </ul>
-    <p class="note">누가 누구의 귀인인지는 방에 들어온 사람에게만 보여요</p>
-  </section>
-
-  <section class="sec friends">
-    <h2>열 가지 기운 친구</h2>
-    <p class="sec-sub">태어난 날의 하늘 글자가 친구를 정해요</p>
-    <ul class="friend-strip">
-      ${STEMS.map((s, i) => `<li style="--c:${ELS[Math.floor(i / 2)].color}"><img src="${charSrc(i, true)}" alt="" loading="lazy" width="120" height="120"><b>${s.name}</b><span>${esc(s.tagline)}</span></li>`).join('')}
-    </ul>
-  </section>
-
-  <section class="sec dexpromo">
-    <div>
-      <h2>친구 패를 볼 때마다<br>카드첩이 한 칸씩</h2>
-      <p class="sec-sub">예순 칸 중 몇 칸까지 모일까요<br>같은 방 친구들 패가 그대로 모여요</p>
-      <a class="btn btn-sub" href="#/dex">내 카드첩 열기</a>
+  <section class="sec sec-gray">
+    <div class="sec-in seats">
+      <div>
+        <h2>다섯이 모이면<br>방 안에 자리가 생겨요</h2>
+        <p class="sec-sub">서로의 기운을 맞대 보고<br>누가 어떤 자리인지 정해 줘요</p>
+        <p class="note">누가 누구의 귀인인지는 방에 들어온 사람에게만 보여요</p>
+      </div>
+      <ol class="seatlist">
+        ${DEMO_ROOM.map((m, i) => `<li><img src="${charSrc(m.idx % 10, true)}" alt="" loading="lazy" width="195" height="240"><b>${esc(m.nick)}<em>${TITLES[titles[i]].name}</em></b><p>${esc(TITLES[titles[i]].desc)}</p></li>`).join('')}
+      </ol>
     </div>
-    <div class="dexmini" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => thumbHTML(i, { locked: !sampleOwned.has(i) })).join('')}</div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-in center">
+      <h2>열 가지 기운 친구</h2>
+      <p class="sec-sub">태어난 날의 하늘 글자가 친구를 정해요</p>
+      <ul class="lineup">
+        ${STEMS.map((s, i) => `<li><img src="${charSrc(i, true)}" alt="" loading="lazy" width="195" height="240"><i></i><b>${s.name}</b><span>${ELS[Math.floor(i / 2)].word}</span></li>`).join('')}
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec sec-gray">
+    <div class="sec-in dexpromo">
+      <div>
+        <p class="bignum">60<small>칸</small></p>
+        <h2>친구 패를 볼 때마다<br>카드첩이 한 칸씩</h2>
+        <p class="sec-sub">같은 방 친구들 패가 그대로 모여요</p>
+        <a class="btn btn-main" href="#/dex">내 카드첩 열기</a>
+      </div>
+      <div class="dexmini" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => thumbHTML(i, { locked: !sampleOwned.has(i) })).join('')}</div>
+    </div>
   </section>`;
+  armFold(heroRoom);
 }
 
 // ── 패 받기(입력) ───────────────────────────────
@@ -167,7 +202,7 @@ function viewMake(r) {
   app.innerHTML = `
   <section class="make">
     <h1>${proxy ? '친구 패 대신 넣기' : '내 기운패 받기'}</h1>
-    <p class="lead">${proxy ? '친구에게 먼저 물어보고 넣어 주세요<br>생일은 이 기기에서 계산만 하고 남기지 않아요' : '생일만 있으면 돼요, 태어난 시간을 알면 구슬이 두 개 더 생겨요'}</p>
+    <p class="lead">${proxy ? '친구에게 먼저 물어보고 넣어 주세요<br>생일은 이 기기에서 계산만 하고 남기지 않아요' : '생일만 있으면 돼요<br>태어난 시간은 몰라도 괜찮아요'}</p>
     <form id="makeForm" class="form" novalidate>
       <label class="field"><span>별명</span>
         <input name="nick" maxlength="${NICK_MAX}" autocomplete="nickname" placeholder="단톡방에서 불리는 이름" value="${proxy ? '' : esc(store.me?.nick || '')}" required></label>
@@ -177,22 +212,22 @@ function viewMake(r) {
           <label><input type="radio" name="cal" value="lunar"><span>음력</span></label>
         </div>
         <div class="ymd">
-          <input name="y" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="1995" aria-label="태어난 해" required>
+          <input name="y" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="예) 1998" aria-label="태어난 해" required>
           <select name="m" aria-label="태어난 달">${months}</select>
           <select name="d" aria-label="태어난 날">${days}</select>
         </div>
         <label class="check leap" hidden><input type="checkbox" name="leap"><span>윤달이에요</span></label>
       </fieldset>
-      <fieldset class="field"><legend>태어난 시간</legend>
+      <fieldset class="field"><legend>태어난 시간 <small>모르면 그대로 두세요</small></legend>
         <div class="hm">
           <select name="h" aria-label="몇 시"><option value="">모름</option>${hours}</select>
           <select name="mi" aria-label="몇 분" disabled>${mins}</select>
         </div>
-        <label class="check late"><input type="checkbox" name="late"><span>시간은 모르지만 밤 11시 반은 넘었어요</span></label>
+        <details class="late"><summary>자정 가까이 태어났나요</summary><label class="check"><input type="checkbox" name="late"><span>시간은 모르지만 밤 11시 반은 넘었어요</span></label></details>
       </fieldset>
       <p class="err" id="makeErr" role="alert"></p>
       <button class="btn btn-main btn-wide" type="submit">${proxy ? '친구 패 넣기' : '패 받기'}</button>
-      <p class="fine">${esc(COPY.privacyLine)}<br>${esc(COPY.notForHiring)}</p>
+      <p class="fine">${esc(COPY.privacyLine)}</p>
     </form>
   </section>`;
   const f = $('#makeForm');
@@ -292,6 +327,7 @@ function viewMe(r) {
   const roomCode = r.q.get('r');
   const pil = me.pillars || [];
   const pilName = ['태어난 해', '태어난 달', '태어난 날', '태어난 때'];
+  const rooms = Object.values(store.rooms).filter((x) => x && x.members && x.members.length).sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 6);
   app.innerHTML = `
   <section class="me">
     <div class="me-card">${paeHTML(me.idx, me.counts, { cls: 'big' + (r.q.get('from') === 'reveal' ? ' land' : '') })}
@@ -331,6 +367,17 @@ function viewMe(r) {
         <ol class="pil">${pil.map((x, i) => x == null ? `<li><span>${pilName[i]}</span><b>모름</b></li>` : `<li><span>${pilName[i]}</span><b>${iljuHanja(x)}</b><small>${iljuKo(x)}</small></li>`).join('')}</ol>
         <p class="note">${esc(COPY.ipchunNote)}</p>
       </details>
+
+      ${rooms.length ? `<div class="block myrooms">
+        <h2>내가 모은 방</h2>
+        <ul class="roomlist">${rooms.map((x) => `<li><a href="#/r/${encodeRoom(x)}"><b>${esc(x.name)}</b><span>${x.members.length}명</span></a></li>`).join('')}</ul>
+      </div>` : ''}
+
+      ${roomCode ? '' : `<div class="me-next">
+        <h2>${rooms.length ? '다른 단톡방에도 꺼내 볼까요' : '친구들 패도 궁금하다면'}</h2>
+        <p>링크를 단톡방에 올리면 친구들 패가 모여<br>누가 누구의 귀인인지 보여요</p>
+        <button class="btn btn-main" data-act="newroom">단톡방에 꺼내기</button>
+      </div>`}
 
       <p class="me-links"><a href="#/make">다른 생일로 다시 받기</a><a href="#/dex">카드첩</a></p>
     </div>
