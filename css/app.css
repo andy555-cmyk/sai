@@ -64,14 +64,14 @@ button { cursor: pointer; background: none; border: 0 }
 .pae { position: relative; aspect-ratio: 600 / 1000; container-type: inline-size; width: 100%; filter: drop-shadow(0 14px 22px rgba(66, 44, 14, .22)) }
 .pae-face { position: absolute; inset: 0 }
 .pae-svg { width: 100%; height: 100% }
-.pae-no { position: absolute; left: 16%; top: 13.6%; font-size: 4.4cqw; font-weight: 700; color: #6A5530; line-height: 1 }
+.pae-no { position: absolute; left: 16%; top: 13.6%; font-size: 4.6cqw; font-weight: 700; color: #6A5530; line-height: 1 }
 .pae-seal { position: absolute; left: 74.33%; top: 12.2%; width: 11%; height: 6.6%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: var(--serif); font-weight: 700; color: #FFF4E6; font-size: 4.3cqw; line-height: 1.05 }
 .pae-seal i { font-style: normal }
 .pae-rare { display: none }
 .pae-name { position: absolute; left: 6%; right: 6%; top: 61%; text-align: center; font-family: var(--serif); font-weight: 700; font-size: 10.3cqw; line-height: 1.15; color: var(--ink) }
 .pae-name small { display: block; font-family: var(--sans); font-weight: 500; font-size: 4.7cqw; color: #6A5A3E; margin-bottom: .5cqw }
 .pae-line { position: absolute; left: 14%; right: 14%; top: 72.4%; text-align: center; font-size: 4.6cqw; line-height: 1.42; color: var(--ink2); text-wrap: balance }
-.pae-cnt { position: absolute; left: 4%; right: 4%; top: 91.1%; text-align: center; font-size: 4.4cqw; font-weight: 600; color: #6A5A3E; white-space: nowrap; line-height: 1 }
+.pae-cnt { position: absolute; left: 4%; right: 4%; top: 91.1%; text-align: center; font-size: 4.6cqw; font-weight: 600; color: #6A5A3E; white-space: nowrap; line-height: 1 }
 .pae--mini .pae-no { display: none }
 .pae--mini .pae-name { top: 61%; font-size: 11cqw }
 .pae--mini .pae-name small { font-size: 5.8cqw }
@@ -103,6 +103,13 @@ button { cursor: pointer; background: none; border: 0 }
 @keyframes sway0 { 50% { transform: translate(-50%, -50%) translateX(-103px) rotate(-11.5deg) } }
 @keyframes sway1 { 50% { transform: translate(-50%, -50%) translateY(-26px) } }
 @keyframes sway2 { 50% { transform: translate(-50%, -50%) translateX(103px) rotate(11.5deg) } }
+@media (min-width: 961px) and (max-width: 1180px) {
+  .hero-fan .pae { width: 216px }
+  .fan-0 { transform: translate(-50%, -50%) translateX(-70px) rotate(-10deg) }
+  .fan-2 { transform: translate(-50%, -50%) translateX(70px) rotate(10deg) }
+  @keyframes sway0 { 50% { transform: translate(-50%, -50%) translateX(-72px) rotate(-11.5deg) } }
+  @keyframes sway2 { 50% { transform: translate(-50%, -50%) translateX(72px) rotate(11.5deg) } }
+}
 
 .sec { padding: 64px 0; border-top: 1px solid var(--line) }
 .sec h2 { font-size: clamp(26px, 3.4vw, 36px) }
@@ -246,7 +253,7 @@ button.hit:hover { background: rgba(255, 248, 236, .08) }
 .g-text { display: grid; gap: 3px }
 .g-text small { font-size: 14px; font-weight: 700; color: var(--red) }
 .g-text b { font-family: var(--serif); font-size: 22px }
-.g-text span { font-size: 16px; color: var(--ink2) }
+.g-text span { font-size: 16px; color: var(--ink2); text-wrap: balance }
 .guiin.is-locked p { margin-top: 10px; font-size: 17px; color: var(--sub) }
 .titles { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 12px }
 .titles li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; padding: 14px 0; border-top: 1px solid var(--line); align-items: baseline }
@@ -255,7 +262,7 @@ button.hit:hover { background: rgba(255, 248, 236, .08) }
 .titles p { grid-column: 1 / -1; font-size: 16px; color: var(--ink2) }
 .titles small { display: block; font-size: 15px; color: var(--sub); margin-top: 4px }
 .diag h2 { font-size: 28px }
-.diag-line { font-size: 18px; color: var(--ink2); margin-top: 6px }
+.diag-line { font-size: 18px; color: var(--ink2); margin-top: 6px; text-wrap: balance }
 .elcount { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 18px }
 .elcount li { display: grid; justify-items: center; gap: 2px; padding: 12px 4px; background: var(--paper); border-radius: 10px; border: 1px solid var(--line) }
 .elcount span { font-size: 14px; color: var(--sub) }
@@ -364,6 +371,7 @@ button.hit:hover { background: rgba(255, 248, 236, .08) }
   .hit em { font-size: 14px }
 }
 @media (max-width: 360px) {
+  .reveal h1 { font-size: 25px }
   .hero h1 { font-size: 30px }
   .guess-b { width: 52px }
   .guess { gap: 6px }
@@ -376,3 +384,4 @@ button.hit:hover { background: rgba(255, 248, 236, .08) }
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
 }
 @media print { .top, .foot, .room-act, .me-act { display: none } }
+@media (max-width: 400px) { .reveal-stage { width: calc(100vw - 40px); max-width: 320px } }

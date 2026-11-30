@@ -686,7 +686,7 @@ async function deliverImage(blob, filename, title) {
     try { await navigator.share({ files: [file], title }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const url = URL.createObjectURL(blob);
-  openSheet(`<h2>그림을 길게 눌러 저장하세요</h2><img class="saved" src="${url}" alt="${esc(title)}"><a class="btn btn-sub btn-wide" href="${url}" download="${esc(filename)}">파일로 내려받기</a>`);
+  openSheet(`<h2>그림을 길게 눌러 저장해 주세요</h2><img class="saved" src="${url}" alt="${esc(title)}"><a class="btn btn-sub btn-wide" href="${url}" download="${esc(filename)}">파일로 내려받기</a>`);
 }
 
 const VIEWS = { home: viewHome, make: viewMake, reveal: viewReveal, me: viewMe, r: viewRoom, dex: viewDex };
