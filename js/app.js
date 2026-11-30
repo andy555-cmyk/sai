@@ -98,30 +98,43 @@ const ANAT_NOTES = [
   { s: 'r', y: 0.878, x: 0.93, t: '구슬', d: '여덟 글자를 기운별로 센 수<br>시간을 모르면 여섯 개' },
 ];
 
-// 접혔다 펼쳐지는 병풍(첫 화면 전용). 그림은 한 장을 폭마다 잘라 쓴다
-function foldHTML(members, empty = 1) {
-  const slots = members.map((m) => ({ stem: m.idx % 10 })).concat(Array.from({ length: empty }, () => ({ empty: true })));
+// 접혔다 펼쳐지는 병풍. 그림은 한 장을 폭마다 잘라 쓴다
+// slots: { stem, nick, i, me } 또는 { empty: true }
+function foldHTML(slots, dom, { interactive = false, label = '', nw = 0, joinCode = '' } = {}) {
   const n = slots.length;
   const bw = (n * PANEL.W + PANEL.PAD * 2) / PANEL.W;
-  const label = `${members.map((m) => m.nick).join(', ')}의 패가 모인 병풍`;
-  const panels = slots.map((s, i) => `<div class="fold-p${s.empty ? ' is-empty' : ''}" style="--i:${i};--o:${i % 2};--s:${i % 2 ? -1 : 1};--bx:${-(i + PANEL.PAD / PANEL.W).toFixed(4)}">${s.empty ? '' : `<img src="${charSrc(s.stem)}" alt="" width="521" height="640" decoding="async">`}<span>${s.empty ? '빈자리' : esc(members[i].nick)}</span></div>`).join('');
-  return `<div class="fold" style="--n:${n};--bw:${bw.toFixed(4)}" role="img" aria-label="${esc(label)}"><div class="fold-stage">${panels}</div></div>`;
-}
-function armFold(members, empty = 1) {
-  const f = $('.fold', app);
-  if (!f) return;
-  const slots = members.map((m) => ({ stem: m.idx % 10 })).concat(Array.from({ length: empty }, () => ({ empty: true })));
-  const dg = diagnose(members);
-  const dom = dg && dg.dominant ? EL_ORDER.indexOf(dg.dominant) : null;
-  const vw = slots.length * PANEL.W + PANEL.PAD * 2, vh = PANEL.H + PANEL.PAD * 2;
+  const vw = n * PANEL.W + PANEL.PAD * 2, vh = PANEL.H + PANEL.PAD * 2;
   const svg = byeongSVG(slots, dom, null).replace('<svg ', `<svg width="${vw}" height="${vh}" `);
-  $('.fold-stage', f).style.setProperty('--art', `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`);
-  if (motionOff) { f.classList.add('is-open'); return; }
-  const io = new IntersectionObserver((es) => {
-    if (es.some((e) => e.isIntersecting)) { io.disconnect(); setTimeout(() => f.classList.add('is-open'), 280); }
-  }, { threshold: 0.3 });
-  io.observe(f);
+  const art = `url(&quot;data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}&quot;)`;
+  const panels = slots.map((s, k) => {
+    const name = s.empty ? '빈자리' : `${s.me ? '<i class="me-dot" aria-hidden="true"></i>' : ''}${esc(s.nick)}`;
+    const img = s.empty ? '' : `<img src="${charSrc(s.stem)}" alt="" width="521" height="640" decoding="async">`;
+    const body = interactive && !s.empty
+      ? `<button class="fold-hit" data-act="pair" data-i="${s.i}" aria-label="${esc(s.nick)}${s.me ? '(나)' : ''}, 나와 무슨 사이인지 보기"><span>${name}</span></button>`
+      : interactive && joinCode
+        ? `<button class="fold-hit fold-join" data-act="join" data-r="${esc(joinCode)}" aria-label="빈자리에 내 패 넣기"><em aria-hidden="true">+</em><span>내 자리</span></button>`
+        : `<span>${name}</span>`;
+    return `<div class="fold-p${s.empty ? ' is-empty' : ''}" style="--i:${k};--o:${k % 2};--s:${k % 2 ? -1 : 1};--bx:${-(k + PANEL.PAD / PANEL.W).toFixed(4)}">${img}${body}</div>`;
+  }).join('');
+  const role = interactive ? '' : ` role="img" aria-label="${esc(label)}"`;
+  return `<div class="fold${interactive ? ' fold--room' : ''}" style="--n:${n};${nw ? `--nw:${nw};` : ''}--bw:${bw.toFixed(4)}"${role}><div class="fold-stage" style="--art:${art}">${panels}</div></div>`;
 }
+// 화면에 들어오면 펼친다(여러 줄이면 차례로)
+function armFolds() {
+  const fs = [...app.querySelectorAll('.fold')];
+  if (!fs.length) return;
+  if (motionOff) { fs.forEach((f) => f.classList.add('is-open')); return; }
+  const io = new IntersectionObserver((es) => {
+    es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      const k = fs.indexOf(e.target);
+      setTimeout(() => e.target.classList.add('is-open'), 280 + Math.max(0, k) * 160);
+    });
+  }, { threshold: 0.3 });
+  fs.forEach((f) => io.observe(f));
+}
+const domOf = (dg) => (dg && dg.dominant ? EL_ORDER.indexOf(dg.dominant) : null);
 
 function viewHome() {
   const narrow = document.documentElement.clientWidth < 520;
@@ -136,7 +149,7 @@ function viewHome() {
       <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
       <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
     </div>
-    ${foldHTML(heroRoom)}
+    ${foldHTML(heroRoom.map((m, i) => ({ stem: m.idx % 10, nick: m.nick, i }) ).concat([{ empty: true }]), domOf(diagnose(heroRoom)), { label: `${heroRoom.map((m) => m.nick).join(', ')}의 패가 모인 병풍` })}
   </section>
 
   <section class="sec sec-dark anat">
@@ -186,13 +199,14 @@ function viewHome() {
       <div class="dexmini" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => thumbHTML(i, { locked: !sampleOwned.has(i) })).join('')}</div>
     </div>
   </section>`;
-  armFold(heroRoom);
+  armFolds();
 }
 
 // ── 패 받기(입력) ───────────────────────────────
 function viewMake(r) {
   const proxy = r.q.get('mode') === 'proxy';
   const roomCode = r.q.get('r') || '';
+  const fromRoom = !proxy && roomCode ? decodeRoom(roomCode) : null;
   const next = r.q.get('next') || '';
   const yearNow = new Date().getFullYear();
   const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
@@ -201,6 +215,7 @@ function viewMake(r) {
   const mins = Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${String(i * 5).padStart(2, '0')}분</option>`).join('');
   app.innerHTML = `
   <section class="make">
+    ${fromRoom ? `<p class="eyebrow">${esc(fromRoom.name)} 병풍에 들어갈 패</p>` : ''}
     <h1>${proxy ? '친구 패 대신 넣기' : '내 기운패 받기'}</h1>
     <p class="lead">${proxy ? '친구에게 먼저 물어보고 넣어 주세요<br>생일은 이 기기에서 계산만 하고 남기지 않아요' : '생일만 있으면 돼요<br>태어난 시간은 몰라도 괜찮아요'}</p>
     <form id="makeForm" class="form" novalidate>
@@ -416,28 +431,18 @@ function slotsOf(room, mi) {
 }
 
 // 병풍을 화면 폭에 맞게 여러 줄로 나눈다
-function byeongBlock(slots, dg, names, { demo = false } = {}) {
-  const w = Math.min(document.documentElement.clientWidth, 1200);
-  const maxPer = w < 520 ? 3 : w < 820 ? 4 : 6;
+function roomFolds(slots, dg, names, joinCode = '') {
+  const w = Math.min(document.documentElement.clientWidth, 1240);
+  const maxPer = w < 520 ? (slots.length > 6 ? 4 : 3) : w < 820 ? 4 : 6;
   const rows = Math.ceil(slots.length / maxPer);
   const per = Math.ceil(slots.length / rows);
-  const dom = dg && dg.dominant ? EL_ORDER.indexOf(dg.dominant) : null;
+  const dom = domOf(dg);
   let html = '';
   for (let r = 0; r < rows; r++) {
-    const part = slots.slice(r * per, r * per + per);
-    if (!part.length) continue;
-    const vw = part.length * PANEL.W + PANEL.PAD * 2;
-    html += `<div class="byeong" style="--n:${part.length};--pad:${((PANEL.PAD / vw) * 100).toFixed(3)}%;aspect-ratio:${vw}/${PANEL.H + PANEL.PAD * 2}">
-      ${byeongSVG(part, dom, (s) => charSrc(s, true))}
-      <div class="byeong-hits">${part.map((s, k) => {
-        const i = r * per + k;
-        const nm = names[i] || '';
-        if (s.empty) return `<span class="hit is-empty"><em>빈자리</em></span>`;
-        return demo ? `<span class="hit"><em>${esc(nm)}</em></span>`
-          : `<button class="hit ${s.me ? 'is-me' : ''}" data-act="pair" data-i="${i}"><em>${s.me ? '<i class="me-dot" aria-hidden="true"></i>' : ''}${esc(nm)}</em></button>`;
-      }).join('')}</div></div>`;
+    const part = slots.slice(r * per, r * per + per).map((s) => (s.empty ? s : { ...s, nick: names[s.i] || '' }));
+    if (part.length) html += foldHTML(part, dom, { interactive: true, nw: per, joinCode });
   }
-  return `<div class="byeong-wrap">${html}</div>`;
+  return `<div class="folds">${html}</div>`;
 }
 
 let curRoom = null;
@@ -467,11 +472,15 @@ function viewRoom(r) {
   app.innerHTML = `
   <section class="room">
     <div class="room-head">
-      <p class="eyebrow">단톡방 병풍</p>
+      <p class="eyebrow">${mi < 0 && n ? `${esc(ms[0].nick)}님이 펼친 단톡방 병풍` : '단톡방 병풍'}</p>
       <h1>${esc(room.name)}</h1>
       <p class="room-count">${target > n ? `${target}명 중 <b>${n}명</b> 모였어요` : `<b>${n}명</b> 모였어요`}${n < 2 ? ', 친구 패가 들어오면 관계가 보여요' : ''}</p>
     </div>
-    ${byeongBlock(slots, dg, ms.map((m) => m.nick))}
+    ${mi < 0 ? `<div class="room-cta">
+      <button class="btn btn-main" data-act="join" data-r="${encodeRoom(room)}">내 패 넣고 자리 받기</button>
+      <p class="fine">생일만 있으면 돼요, 생일은 이 기기 밖으로 나가지 않아요</p>
+    </div>` : ''}
+    ${roomFolds(slots, dg, ms.map((m) => m.nick), mi < 0 ? encodeRoom(room) : '')}
     <p class="tapnote">${n >= 2 ? '병풍의 한 폭을 누르면 나와 무슨 사이인지 보여요' : ''}</p>
 
     <div class="room-act">
@@ -509,9 +518,10 @@ function viewRoom(r) {
     </section>` : ''}
 
   </section>`;
+  armFolds();
   if (r.q.get('new')) setTimeout(() => openSheet(`<h2>병풍을 펼쳤어요</h2>
     <p class="pair-sub">링크를 단톡방에 올리면 친구들이 한 폭씩 채워요<br>친구가 패를 넣으면 새 링크가 다시 올라와요</p>
-    <button class="btn btn-main btn-wide" data-act="shareroom">단톡방에 링크 올리기</button>`), motionOff ? 0 : 450);
+    <button class="btn btn-main btn-wide" data-act="shareroom">단톡방에 링크 올리기</button>`), motionOff ? 0 : 1500);
 }
 
 function pairLine(a, b) {
@@ -560,7 +570,8 @@ function openPair(i) {
     body = `<div class="pair-one">${paeHTML(m.idx, m.counts, { cls: 'sheetcard' })}</div>
       <h2>${esc(m.nick)}${mi === i ? ' (나)' : ''}</h2>
       <p class="pair-sub">${esc(paeInfo(m.idx).title)}${t ? ` · 이 방의 ${t.name}` : ''}</p>
-      ${mi < 0 ? `<p class="note">내 패를 넣으면 ${esc(m.nick)}${josaWa(m.nick)} 무슨 사이인지 보여요</p>` : ''}`;
+      ${mi < 0 ? `<p class="note">내 패를 넣으면 ${esc(m.nick)}${josaWa(m.nick)} 무슨 사이인지 보여요</p>
+        <button class="btn btn-main btn-wide sheet-cta" data-act="join" data-r="${encodeRoom(room)}">내 패 넣기</button>` : ''}`;
   } else {
     const me = ms[mi];
     const p = pairOf(me, m);

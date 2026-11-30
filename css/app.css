@@ -42,6 +42,7 @@ button { cursor: pointer; background: none; border: 0 }
 .nav { display: flex; gap: 4px }
 .nav a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 16px; font-weight: 600; color: var(--ink2); border-radius: 10px }
 .nav a:hover { background: var(--gray) }
+.nav a[hidden] { display: none }
 .dexn:not(:empty) { font-variant-numeric: tabular-nums; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; display: inline-grid; place-items: center; letter-spacing: 0 }
 #app { max-width: var(--w); margin: 0 auto; padding: 0 24px 40px; outline: none; display: block }
 body[data-view="home"] #app { max-width: none; padding: 0 }
@@ -99,7 +100,7 @@ body[data-view="home"] #app { max-width: none; padding: 0 }
 .hero h1 .thin { font-weight: 400 }
 .hero .lead { margin-top: 22px }
 .hero .cta { justify-content: center; margin-top: 32px }
-.fold { --pw: min(196px, calc((100vw - 48px) / (var(--n) * .97))); position: relative; margin: 52px auto 0; perspective: 1500px; perspective-origin: 50% 30%; padding-bottom: 70px }
+.fold { --pw: min(196px, calc((100vw - 48px) / (var(--nw, var(--n)) * .97))); position: relative; margin: 52px auto 0; perspective: 1500px; perspective-origin: 50% 30%; padding-bottom: 70px }
 .fold-stage { --a: 74deg; position: relative; margin: 0 auto; height: calc(var(--pw) * 1.5455); width: calc(var(--n) * var(--pw) * cos(var(--a))); transform-style: preserve-3d; transition: --a 1.8s cubic-bezier(.2, .8, .2, 1) }
 .fold.is-open .fold-stage { --a: var(--open, 16deg) }
 .fold-p { position: absolute; left: 0; top: 0; width: var(--pw); height: 100%; transform-origin: 0 50%;
@@ -114,6 +115,20 @@ body[data-view="home"] #app { max-width: none; padding: 0 }
 .fold-p:nth-child(3n) img { animation-delay: -3.1s }
 .fold-p span { position: absolute; left: 0; right: 0; bottom: 5.5%; text-align: center; color: #fff; font-size: 16px; font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); z-index: 1 }
 .fold-p.is-empty span { color: rgba(255, 255, 255, .8); font-weight: 600 }
+.fold-p span { display: flex; justify-content: center; align-items: center; gap: 5px; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.fold-hit { position: absolute; inset: 0; z-index: 2; transition: background-color .15s }
+.fold-hit:hover, .fold-hit:active { background: rgba(255, 255, 255, .1) }
+.fold-hit:focus-visible { outline: 3px solid #fff; outline-offset: -6px; border-radius: 2px }
+.folds { margin: 18px auto 0 }
+.fold-join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #fff }
+.fold-join em { font-style: normal; font-size: 34px; font-weight: 300; line-height: 1; margin-top: 18%; text-shadow: 0 1px 3px rgba(0, 0, 0, .4) }
+.fold-join span { font-weight: 700 }
+.room-cta { text-align: center; margin-top: 22px }
+.room-cta .fine { margin-top: 10px }
+.sheet-cta { margin-top: 18px }
+.fold--room { margin-top: 22px; padding-bottom: 26px }
+.fold--room + .fold--room { margin-top: 0 }
+.fold--room::before { bottom: 10px }
 .fold::before { content: ""; position: absolute; left: 50%; bottom: 46px; width: calc(var(--n) * var(--pw) * .95); height: 44px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(0, 0, 0, .2), rgba(0, 0, 0, 0)) }
 
 .sec { padding: 128px 24px }
@@ -443,3 +458,4 @@ button.hit:hover { background: rgba(255, 255, 255, .08) }
 }
 @media print { .top, .foot, .room-act, .me-act { display: none } }
 @media (max-width: 400px) { .reveal-stage { width: calc(100vw - 32px); max-width: 320px } }
+@media (min-width: 700px) { .reveal-stage { width: min(340px, max(260px, calc((100vh - 360px) * .6))) } }
