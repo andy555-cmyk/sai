@@ -90,12 +90,12 @@ const DEMO_ROOM = [
 // 카드 해부: 점 위치는 카드 폭·높이에 대한 비율
 const ANAT = { idx: 2, counts: [2, 3, 1, 1, 1] };
 const ANAT_NOTES = [
-  { s: 'l', y: 0.15, x: 0.12, t: '제3호', d: '예순 가지 일주 가운데 몇 번째인지' },
-  { s: 'r', y: 0.155, x: 0.89, t: '도장', d: '태어난 날의 두 글자' },
+  { s: 'l', y: 0.15, x: 0.12, t: '제3호', d: '예순 장 가운데 몇 번째 패인지' },
+  { s: 'r', y: 0.155, x: 0.89, t: '도장', d: '생일의 한자 두 글자' },
   { s: 'r', y: 0.3, x: 0.8, t: '하늘빛', d: '태어난 날이 품은 계절과 때, 열두 가지' },
-  { s: 'l', y: 0.47, x: 0.36, t: '기운 친구', d: '하늘 글자가 정하는<br>열 가지 친구 중 하나' },
+  { s: 'l', y: 0.47, x: 0.36, t: '기운 친구', d: '태어난 날이 정해 주는<br>열 가지 친구 중 하나' },
   { s: 'l', y: 0.68, x: 0.31, t: '패 이름', d: '계절과 친구를 합친 예순 가지 이름' },
-  { s: 'r', y: 0.878, x: 0.93, t: '구슬', d: '여덟 글자를 기운별로 센 수<br>시간을 모르면 여섯 개' },
+  { s: 'r', y: 0.878, x: 0.93, t: '구슬', d: '태어난 때를 다섯 기운으로 센 개수<br>시간을 모르면 여섯 개' },
 ];
 
 // 접혔다 펼쳐지는 병풍. 그림은 한 장을 폭마다 잘라 쓴다
@@ -112,7 +112,7 @@ function foldHTML(slots, dom, { interactive = false, label = '', nw = 0, joinCod
     const body = interactive && !s.empty
       ? `<button class="fold-hit" data-act="pair" data-i="${s.i}" aria-label="${esc(s.nick)}${s.me ? '(나)' : ''}, 나와 무슨 사이인지 보기"><span>${name}</span></button>`
       : interactive && joinCode
-        ? `<button class="fold-hit fold-join" data-act="join" data-r="${esc(joinCode)}" aria-label="빈자리에 내 패 넣기"><em aria-hidden="true">+</em><span>내 자리</span></button>`
+        ? `<button class="fold-hit fold-join" data-act="join" data-r="${esc(joinCode)}" aria-label="빈자리에 내 패 넣기"><em aria-hidden="true">+</em><span>빈자리</span></button>`
         : `<span>${name}</span>`;
     return `<div class="fold-p${s.empty ? ' is-empty' : ''}" style="--i:${k};--o:${k % 2};--s:${k % 2 ? -1 : 1};--bx:${-(k + PANEL.PAD / PANEL.W).toFixed(4)}">${img}${body}</div>`;
   }).join('');
@@ -144,7 +144,7 @@ function viewHome() {
   app.innerHTML = `
   <section class="hero">
     <h1><span class="thin">불이 셋 물이 하나</span><br>내 사주는 어떤 패일까</h1>
-    <p class="lead">생일을 넣으면 예순 장 중 내 패 한 장이 나와요<br>단톡방에 꺼내면 우리 방 병풍이 펼쳐져요</p>
+    <p class="lead">생일을 넣으면 예순 장 중 내 패 한 장이 나와요<br>단톡방에 올리면 친구들 패가 모여 병풍이 펼쳐져요</p>
     <div class="cta">
       <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
       <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
@@ -168,7 +168,7 @@ function viewHome() {
   <section class="sec sec-gray">
     <div class="sec-in seats">
       <div>
-        <h2>다섯이 모이면<br>방 안에 자리가 생겨요</h2>
+        <h2>셋만 모여도<br>방 안에 자리가 생겨요</h2>
         <p class="sec-sub">서로의 기운을 맞대 보고<br>누가 어떤 자리인지 정해 줘요</p>
         <p class="note">누가 누구의 귀인인지는 방에 들어온 사람에게만 보여요</p>
       </div>
@@ -209,8 +209,8 @@ function viewMake(r) {
   const fromRoom = !proxy && roomCode ? decodeRoom(roomCode) : null;
   const next = r.q.get('next') || '';
   const yearNow = new Date().getFullYear();
-  const days = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
-  const months = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join('');
+  const days = '<option value="">일</option>' + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
+  const months = '<option value="">월</option>' + Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join('');
   const hours = Array.from({ length: 24 }, (_, i) => `<option value="${i}">${i}시</option>`).join('');
   const mins = Array.from({ length: 12 }, (_, i) => `<option value="${i * 5}">${String(i * 5).padStart(2, '0')}분</option>`).join('');
   app.innerHTML = `
@@ -228,17 +228,17 @@ function viewMake(r) {
         </div>
         <div class="ymd">
           <input name="y" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="예) 1998" aria-label="태어난 해" required>
-          <select name="m" aria-label="태어난 달">${months}</select>
-          <select name="d" aria-label="태어난 날">${days}</select>
+          <select name="m" aria-label="태어난 달" required>${months}</select>
+          <select name="d" aria-label="태어난 날" required>${days}</select>
         </div>
         <label class="check leap" hidden><input type="checkbox" name="leap"><span>윤달이에요</span></label>
       </fieldset>
       <fieldset class="field"><legend>태어난 시간 <small>모르면 그대로 두세요</small></legend>
         <div class="hm">
           <select name="h" aria-label="몇 시"><option value="">모름</option>${hours}</select>
-          <select name="mi" aria-label="몇 분" disabled>${mins}</select>
+          <select name="mi" aria-label="몇 분" hidden>${mins}</select>
         </div>
-        <details class="late"><summary>자정 가까이 태어났나요</summary><label class="check"><input type="checkbox" name="late"><span>시간은 모르지만 밤 11시 반은 넘었어요</span></label></details>
+        <details class="late"><summary>자정 가까이 태어났나요</summary><p class="late-note">사주에서는 밤 11시 반부터 다음 날로 쳐요</p><label class="check"><input type="checkbox" name="late"><span>시간은 모르지만 밤 11시 반은 넘었어요</span></label></details>
       </fieldset>
       <p class="err" id="makeErr" role="alert"></p>
       <button class="btn btn-main btn-wide" type="submit">${proxy ? '친구 패 넣기' : '패 받기'}</button>
@@ -249,7 +249,7 @@ function viewMake(r) {
   f.cal.forEach((x) => x.addEventListener('change', () => { $('.leap', f).hidden = f.cal.value !== 'lunar'; }));
   f.h.addEventListener('change', () => {
     const known = f.h.value !== '';
-    f.mi.disabled = !known;
+    f.mi.hidden = !known;
     $('.late', f).hidden = known;
   });
   f.addEventListener('submit', (ev) => {
@@ -259,6 +259,7 @@ function viewMake(r) {
     if (!nick) { err.textContent = '별명을 넣어 주세요'; f.nick.focus(); return; }
     const y = +f.y.value;
     if (!y || y < 1920 || y > Math.min(2030, yearNow)) { err.textContent = `태어난 해를 1920부터 ${Math.min(2030, yearNow)} 사이 숫자로 넣어 주세요`; f.y.focus(); return; }
+    if (!f.m.value || !f.d.value) { err.textContent = '태어난 달과 날을 골라 주세요'; (f.m.value ? f.d : f.m).focus(); return; }
     const known = f.h.value !== '';
     const late = !known && f.late.checked;
     const b = fromBirth({ y, m: +f.m.value, d: +f.d.value, lunar: f.cal.value === 'lunar', leap: f.leap.checked, late: false });
@@ -320,7 +321,7 @@ function flip(g, r) {
     const gw = ELS[g].word;
     msg = tops.includes(g)
       ? `맞혔어요, ${josa(gw, '이', '가')} ${KNUM[mx]}`
-      : `${josa(topWords, '이', '가')} ${ro(KNUM[mx])} 가장 많았어요, ${josa(gw, '은', '는')} ${me.counts[g] ? KNUM[me.counts[g]] : '비어 있어요'}`;
+      : `아쉬워요, ${josa(topWords, '이', '가')} ${ro(KNUM[mx])} 가장 많았어요 (${josa(gw, '은', '는')} ${me.counts[g] ? KNUM[me.counts[g]] : '하나도 없어요'})`;
   }
   setTimeout(() => {
     $('.reveal-res').textContent = msg;
@@ -347,7 +348,7 @@ function viewMe(r) {
   <section class="me">
     <div class="me-card">${paeHTML(me.idx, me.counts, { cls: 'big' + (r.q.get('from') === 'reveal' ? ' land' : '') })}
       <div class="me-act">
-        ${roomCode ? `<button class="btn btn-main btn-wide" data-act="join" data-r="${esc(roomCode)}">이 패로 방에 들어가기</button>` : `<button class="btn btn-main btn-wide" data-act="newroom">단톡방에 꺼내기</button>`}
+        ${roomCode ? `<button class="btn btn-main btn-wide" data-act="join" data-r="${esc(roomCode)}">이 패로 방에 들어가기</button>` : `<button class="btn btn-main btn-wide" data-act="newroom">단톡방에 링크 올리기</button>`}
         <button class="btn btn-sub btn-wide" data-act="savecard">카드 이미지 저장</button>
       </div>
     </div>
@@ -389,9 +390,9 @@ function viewMe(r) {
       </div>` : ''}
 
       ${roomCode ? '' : `<div class="me-next">
-        <h2>${rooms.length ? '다른 단톡방에도 꺼내 볼까요' : '친구들 패도 궁금하다면'}</h2>
+        <h2>${rooms.length ? '다른 단톡방에도 올려 볼까요' : '친구들 패도 궁금하다면'}</h2>
         <p>링크를 단톡방에 올리면 친구들 패가 모여<br>누가 누구의 귀인인지 보여요</p>
-        <button class="btn btn-main" data-act="newroom">단톡방에 꺼내기</button>
+        <button class="btn btn-main" data-act="newroom">단톡방에 링크 올리기</button>
       </div>`}
 
       <p class="me-links"><a href="#/make">다른 생일로 다시 받기</a><a href="#/dex">카드첩</a></p>
@@ -446,6 +447,14 @@ function roomFolds(slots, dg, names, joinCode = '') {
 }
 
 let curRoom = null;
+// 방에 아직 안 들어온 사람에게 보이는 한 줄
+function hookLine(ms) {
+  const nm = (m) => `${esc(m.nick)}`;
+  if (ms.length === 1) return `들어가면 ${nm(ms[0])}${josaWa(ms[0].nick)} 무슨 사이인지 바로 보여요`;
+  const who = ms.length <= 3 ? ms.map(nm).join('·') : `${ms.slice(0, 2).map(nm).join('·')} 등 ${ms.length}명`;
+  return `들어가면 ${who} 중 누가 내 귀인인지 보여요`;
+}
+
 function viewRoom(r) {
   const room = loadRoomByCode(r.arg);
   if (!room) {
@@ -474,14 +483,15 @@ function viewRoom(r) {
     <div class="room-head">
       <p class="eyebrow">${mi < 0 && n ? `${esc(ms[0].nick)}님이 펼친 단톡방 병풍` : '단톡방 병풍'}</p>
       <h1>${esc(room.name)}</h1>
-      <p class="room-count">${target > n ? `${target}명 중 <b>${n}명</b> 모였어요` : `<b>${n}명</b> 모였어요`}${n < 2 ? ', 친구 패가 들어오면 관계가 보여요' : ''}</p>
+      <p class="room-count">${target > n ? `${target}명 중 <b>${n}명</b> 모였어요` : `<b>${n}명</b> 모였어요`}${n < 2 ? '<br>친구 패가 들어오면 관계가 보여요' : n === 2 ? '<br>한 명만 더 오면 각자 자리가 생겨요' : ''}</p>
     </div>
     ${mi < 0 ? `<div class="room-cta">
+      ${n ? `<p class="room-hook">${hookLine(ms)}</p>` : ''}
       <button class="btn btn-main" data-act="join" data-r="${encodeRoom(room)}">내 패 넣고 자리 받기</button>
       <p class="fine">생일만 있으면 돼요, 생일은 이 기기 밖으로 나가지 않아요</p>
     </div>` : ''}
     ${roomFolds(slots, dg, ms.map((m) => m.nick), mi < 0 ? encodeRoom(room) : '')}
-    <p class="tapnote">${n >= 2 ? '병풍의 한 폭을 누르면 나와 무슨 사이인지 보여요' : ''}</p>
+    <p class="tapnote">${mi < 0 ? (n ? '친구 폭을 누르면 그 친구 패가 보여요' : '') : n >= 2 ? '병풍의 한 폭을 누르면 나와 무슨 사이인지 보여요' : ''}</p>
 
     <div class="room-act">
       ${mi >= 0
@@ -491,7 +501,7 @@ function viewRoom(r) {
            <button class="btn btn-sub" data-act="shareroom">링크만 다시 보내기</button>`}
       <button class="linkbtn" data-act="saveroom">병풍 그림 저장</button>
     </div>
-    ${r.q.get('joined') ? `<p class="joined">새 링크를 단톡방에 올려야 다른 사람 화면에도 이 패가 보여요</p>` : ''}
+    ${r.q.get('joined') ? `<p class="joined">새 링크를 단톡방에 올려야 다른 사람 화면에도 이 패가 보여요</p>` : r.q.get('s') ? `<p class="joined">친구가 패를 넣으면 새 링크가 단톡방에 다시 올라와요</p>` : ''}
 
     ${gi ? `<section class="block guiin">
       <h2>나의 귀인</h2>
@@ -519,7 +529,7 @@ function viewRoom(r) {
 
   </section>`;
   armFolds();
-  if (r.q.get('new')) setTimeout(() => openSheet(`<h2>병풍을 펼쳤어요</h2>
+  if (r.q.get('new') && !r.q.get('s')) setTimeout(() => openSheet(`<h2>병풍을 펼쳤어요</h2>
     <p class="pair-sub">링크를 단톡방에 올리면 친구들이 한 폭씩 채워요<br>친구가 패를 넣으면 새 링크가 다시 올라와요</p>
     <button class="btn btn-main btn-wide" data-act="shareroom">단톡방에 링크 올리기</button>`), motionOff ? 0 : 1500);
 }
@@ -605,13 +615,13 @@ function ro(w) {
 // 새 방 만들기
 function openNewRoom() {
   if (!store.me) { location.hash = '#/make?next=room'; return; }
-  openSheet(`<h2>단톡방에 꺼내기</h2>
-    <p class="pair-sub">방을 만들고 링크를 단톡방에 올리면 친구들이 한 폭씩 채워요</p>
+  openSheet(`<h2>단톡방에 링크 올리기</h2>
+    <p class="pair-sub">방 이름만 정하면 바로 링크를 올릴 수 있어요<br>친구들이 들어와 패를 넣으면 한 폭씩 채워져요</p>
     <form id="roomForm" class="form">
       <label class="field"><span>방 이름</span><input name="name" maxlength="${ROOM_NAME_MAX}" placeholder="우리 방" autocomplete="off"></label>
-      <label class="field"><span>단톡방 인원</span>
-        <select name="t"><option value="0">모름</option>${Array.from({ length: MAX_MEMBERS - 1 }, (_, i) => `<option value="${i + 2}">${i + 2}명</option>`).join('')}</select></label>
-      <button class="btn btn-main btn-wide" type="submit">병풍 펼치기</button>
+      <label class="field"><span>단톡방 인원 <small>병풍 빈자리 수를 정해요</small></span>
+        <select name="t"><option value="0">안 정하기</option>${Array.from({ length: MAX_MEMBERS - 1 }, (_, i) => `<option value="${i + 2}">${i + 2}명</option>`).join('')}</select></label>
+      <button class="btn btn-main btn-wide" type="submit">방 만들고 링크 올리기</button>
     </form>`);
   $('#roomForm').addEventListener('submit', (ev) => {
     ev.preventDefault();
@@ -619,7 +629,10 @@ function openNewRoom() {
     const room = { id: newRoomId(), name: cleanRoomName(f.name.value) || '우리 방', target: +f.t.value || 0, members: [] };
     addMember(room, { nick: store.me.nick, idx: store.me.idx, self: true, counts: store.me.counts });
     putRoom(room);
-    location.hash = '#/r/' + encodeRoom(room) + '?new=1';
+    // 방 화면을 바로 그리고, 누른 그 순간 안에서 공유 창을 띄운다(브라우저가 사용자 동작 안에서만 허락)
+    history.pushState(null, '', '#/r/' + encodeRoom(room) + '?new=1&s=1');
+    render();
+    shareRoom();
   });
 }
 
@@ -646,7 +659,7 @@ function viewDex() {
   <section class="dex">
     <p class="eyebrow">카드첩</p>
     <h1>예순 칸 중 <b>${n}</b>칸</h1>
-    <p class="lead">${n ? '단톡방에서 친구 패를 볼 때마다 한 칸씩 채워져요' : '내 패를 받고 단톡방 병풍을 펼치면 칸이 채워져요'}</p>
+    <p class="lead">${n ? '단톡방에서 친구 패를 볼 때마다 한 칸씩 채워져요' : '내 패를 받고 단톡방에 링크를 올리면 칸이 채워져요'}</p>
     <ol class="dexgrid">${Array.from({ length: 60 }, (_, i) => got[i]
       ? `<li><button data-act="dexcard" data-i="${i}" aria-label="제${i + 1}호 ${esc(paeInfo(i).title)}">${thumbHTML(i)}<span>${esc(STEMS[i % 10].name)}</span></button></li>`
       : `<li>${thumbHTML(i, { locked: true })}<span class="sr">제${i + 1}호 빈칸</span></li>`).join('')}</ol>
@@ -696,7 +709,8 @@ async function copyText(text) {
 async function shareRoom() {
   const room = curRoom;
   const url = roomURL(room);
-  const text = `${room.name} 병풍에 내 패를 넣었어\n너의 귀인이 누군지 들어와서 봐`;
+  const mine = meIn(room) >= 0 && store.me ? paeInfo(store.me.idx).title : '';
+  const text = mine ? `나는 ${josa(mine, '이래', '래')}\n${room.name} 병풍에 너도 패 넣어 봐, 누가 누구 귀인인지 나와` : `${room.name} 병풍에 패 넣어 봐\n누가 누구 귀인인지 나와`;
   if (navigator.share) {
     try { await navigator.share({ title: `${room.name} 병풍`, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }

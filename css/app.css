@@ -125,6 +125,7 @@ body[data-view="home"] #app { max-width: none; padding: 0 }
 .fold-join span { font-weight: 700 }
 .room-cta { text-align: center; margin-top: 22px }
 .room-cta .fine { margin-top: 10px }
+.room-hook { font-size: 17px; font-weight: 600; color: var(--ink2); margin-bottom: 14px; word-break: keep-all }
 .sheet-cta { margin-top: 18px }
 .fold--room { margin-top: 22px; padding-bottom: 26px }
 .fold--room + .fold--room { margin-top: 0 }
@@ -214,7 +215,11 @@ body[data-view="home"] #app { max-width: none; padding: 0 }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--ink2); cursor: pointer }
 .check input { width: 22px; height: 22px; accent-color: var(--ink); flex: none }
 .check[hidden] { display: none }
-.field legend small { font-size: 14px; font-weight: 500; color: var(--sub); margin-left: 6px }
+.field legend small, .field > span small { font-size: 14px; font-weight: 500; color: var(--sub); margin-left: 6px }
+.field select:invalid { color: var(--sub) }
+.field select option { color: var(--ink) }
+.hm:has(> select[hidden]) { grid-template-columns: 1fr }
+.late-note { font-size: 15px; color: var(--sub); margin: 2px 0 4px }
 .late summary { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--sub); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; list-style: none }
 .late summary::-webkit-details-marker { display: none }
 .late[hidden] { display: none }

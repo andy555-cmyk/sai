@@ -45,7 +45,7 @@ function roleScores(members, i) {
 export function assignTitles(members) {
   const n = members.length;
   if (n < 3) return members.map(() => null);
-  const cap = Math.max(1, Math.ceil(n / 3));
+  const cap = Math.max(1, Math.ceil(n / 6));
   const cand = [];
   members.forEach((_, i) => {
     const s = roleScores(members, i);
@@ -60,11 +60,13 @@ export function assignTitles(members) {
     out[c.i] = c.role;
     used[c.role] = (used[c.role] || 0) + 1;
   }
-  // 남은 사람은 자기 점수가 가장 높은 자리(상한 무시)
+  // 남은 사람은 덜 쓰인 자리 가운데 점수가 높은 쪽(같은 칭호가 겹치지 않게)
   out.forEach((r, i) => {
     if (r) return;
     const s = roleScores(members, i);
-    out[i] = Object.entries(s).sort((a, b) => b[1] - a[1])[0][0];
+    const pick = Object.entries(s).sort((a, b) => (a[1] > 0 ? 0 : 1) - (b[1] > 0 ? 0 : 1) || (used[a[0]] || 0) - (used[b[0]] || 0) || b[1] - a[1])[0][0];
+    out[i] = pick;
+    used[pick] = (used[pick] || 0) + 1;
   });
   return out;
 }
