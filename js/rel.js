@@ -132,3 +132,42 @@ function seasonOf(cnt, tops) {
 
 export const elIndex = (name) => EL_ORDER.indexOf(name);
 export { EL_ORDER, stemOf, branchOf };
+
+// ── 기운 지도: 두 사람 사이 점수(60~99) ──────────────────
+// 누가 보든 같은 점수(대칭). 60 밑으로는 내려가지 않는다(놀림·상처 방지)
+// 근거는 화면에 그대로 보여 줄 수 있는 것만 더한다
+import { stemHap, branchHap, SAMHAP } from './pillars.js';
+const samhapPair = (a, b) => a % 12 !== b % 12 && SAMHAP.some((t) => t.set.includes(a % 12) && t.set.includes(b % 12));
+// 내 구슬에 0개인 기운을 상대가 2개 이상 가진 것
+export function fillsFor(me, other) {
+  if (!me.counts || !other.counts) return [];
+  return me.counts.map((c, e) => (c === 0 && other.counts[e] >= 2 ? { e, n: other.counts[e] } : null)).filter(Boolean);
+}
+export function bondOf(a, b) {
+  const p = pairOf(a, b);
+  const parts = [];
+  if (stemHap(a.idx, b.idx)) parts.push({ k: 'stemhap', v: 12 });
+  if (branchHap(a.idx, b.idx)) parts.push({ k: 'branchhap', v: 10 });
+  if (samhapPair(a.idx, b.idx)) parts.push({ k: 'samhap', v: 6 });
+  parts.push({ k: p.kind, v: p.kind === 'gen' ? 13 : p.kind === 'same' ? 10 : 4 });
+  const inF = fillsFor(a, b), outF = fillsFor(b, a);
+  const fv = Math.min(10, (inF.length + outF.length) * 5);
+  if (fv) parts.push({ k: 'fill', v: fv });
+  const score = Math.min(99, 60 + parts.reduce((s, x) => s + x.v, 0));
+  // a 입장에서 붙이는 이름
+  let label;
+  if (parts.some((x) => x.k === 'stemhap' || x.k === 'branchhap')) label = '찰떡';
+  else if (inF.length) label = '빈칸 채우미';
+  else if (p.kind === 'gen') label = p.dir === 'in' ? '키워 주는 사이' : '내가 키우는 사이';
+  else if (outF.length) label = '내가 채워 주는 사이';
+  else if (samhapPair(a.idx, b.idx)) label = '한 팀 후보';
+  else if (p.kind === 'same') label = '닮은꼴';
+  else label = '티격태격 크는 사이';
+  return { score, label, parts, pair: p, inF, outF };
+}
+// 방 안 모든 짝 점수
+export function bondsOf(members) {
+  const out = [];
+  for (let a = 0; a < members.length; a++) for (let b = a + 1; b < members.length; b++) out.push({ a, b, ...bondOf(members[a], members[b]) });
+  return out;
+}

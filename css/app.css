@@ -513,3 +513,32 @@ button.hit:hover { background: rgba(255, 255, 255, .08) }
 @media print { .top, .foot, .room-act, .me-act { display: none } }
 @media (max-width: 400px) { .reveal-stage { width: calc(100vw - 32px); max-width: 320px } }
 @media (min-width: 700px) { .reveal-stage { width: min(340px, max(260px, calc((100vh - 360px) * .6))) } }
+
+/* 기운 지도 (12/2) */
+.kmap-wrap .sec-note { font-size: 16px; color: var(--sub); margin-top: 6px; word-break: keep-all }
+.kmap { display: block; width: 100%; max-width: 460px; height: auto; margin: 14px auto 4px; overflow: visible }
+.kmap .mnode { cursor: pointer }
+.kmap .mnode text { font: 700 12.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round }
+.kmap .mnode.is-me text { font-size: 13.5px }
+.kmap .mnode:focus { outline: none }
+.kmap .mnode:focus-visible circle:first-of-type { stroke: var(--ink); stroke-width: 4 }
+.kmap .mtag { cursor: pointer }
+.kmap .mtag rect { fill: #fff; stroke: #191919; stroke-width: 1.5 }
+.kmap .mtag text { font: 800 12.5px var(--sans); fill: #191919; text-anchor: middle; font-variant-numeric: tabular-nums }
+.kmap .mtag.is-hot rect { fill: #C2412F; stroke: #C2412F }
+.kmap .mtag.is-hot text { fill: #fff }
+.bonds { list-style: none; margin: 8px 0 0; padding: 0 }
+.bonds li + li { border-top: 1px solid var(--line) }
+.bonds button { display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto; column-gap: 12px; width: 100%; text-align: left; padding: 12px 2px; min-height: 56px }
+.bonds .bs { grid-row: 1 / 3; align-self: center; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; border-radius: 12px; background: var(--gray); padding: 6px 0 }
+.bonds .bs.is-hot { background: #C2412F; color: #fff }
+.bonds .bn { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap }
+.bonds .bn strong { font-size: 17px }
+.bonds .bn em { font-style: normal; font-size: 15px; font-weight: 700; color: var(--ink2) }
+.bonds small { font-size: 14px; color: var(--sub); word-break: keep-all }
+.fills { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px }
+.fills li > button, .fills li.is-empty { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; background: var(--gray); font-size: 16px; line-height: 1.5; word-break: keep-all }
+.fills li.is-empty { background: #fff; border: 1px dashed #CFCFCB }
+.fills .el-ic { flex: none; margin-top: 2px }
+.fills small { display: block; font-size: 14px; color: var(--sub) }
+.fillnote { font-size: 16px; color: var(--ink2); margin-top: 6px }

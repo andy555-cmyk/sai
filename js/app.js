@@ -1,7 +1,7 @@
 // 기운패 — 화면 전체. 서버 없이 주소(#)와 이 기기 저장소만 쓴다
 import { fromBirth, iljuHanja, iljuKo, dayIndex, STEM_HANJA, BRANCH_HANJA, STEM_KO, BRANCH_KO } from './saju.js';
 import { fourPillars, stemHap, branchHap, hapResult, SAMHAP, BRANCH_EL } from './pillars.js';
-import { pairOf, PAIR_NAME, assignTitles, guiinFor, diagnose, EL_ORDER } from './rel.js';
+import { pairOf, PAIR_NAME, assignTitles, guiinFor, diagnose, EL_ORDER, bondOf, bondsOf } from './rel.js';
 import { encodeRoom, decodeRoom, newRoomId, cleanNick, cleanRoomName, addMember, roomFull, loadStore, saveStore, NICK_MAX, ROOM_NAME_MAX, MAX_MEMBERS } from './room.js';
 import { STEMS, BRANCHES, ILJU_LINES, ELEMENT_ROLE, PAIRS, TITLES, GROUP, COPY, TODAY, MONTH_SEASON, HOUR_RANGE } from './content.js';
 import { ELS, SCENES, rarityOf, josa } from './data.js';
@@ -590,6 +590,8 @@ function viewRoom(r) {
       ${guiinHTML(ms, mi, gi)}
     </section>` : mi < 0 && n >= 2 ? `<section class="block guiin is-locked"><h2>나의 귀인</h2><p>내 패를 넣으면 이 방에서 누가 내 귀인인지 보여요</p></section>` : ''}
 
+    ${n >= 2 ? mapHTML(ms, mi) : ''}
+
     ${n >= 3 ? `<section class="block">
       <h2>이 방의 자리</h2>
       <ul class="titles">${ms.map((m, i) => {
@@ -614,6 +616,107 @@ function viewRoom(r) {
   if (r.q.get('new') && !r.q.get('s')) setTimeout(() => openSheet(`<h2>병풍을 펼쳤어요</h2>
     <p class="pair-sub">링크를 단톡방에 올리면 친구들이 한 폭씩 채워요<br>친구가 패를 넣으면 새 링크가 다시 올라와요</p>
     <button class="btn btn-main btn-wide" data-act="shareroom">단톡방에 링크 올리기</button>`), motionOff ? 0 : 1500);
+}
+
+// ── 기운 지도 ───────────────────────────────────
+const shortNick = (s) => (s.length > 5 ? s.slice(0, 4) + '…' : s);
+function bondWhy(b, me, other) {
+  const w = (e) => ELS[e].word;
+  const out = [];
+  for (const x of b.parts) {
+    if (x.k === 'stemhap') out.push('태어난 날 위 글자끼리 손잡음');
+    else if (x.k === 'branchhap') out.push('태어난 날 동물끼리 끌어당김');
+    else if (x.k === 'samhap') out.push('동물 셋 한 팀 가운데 둘');
+    else if (x.k === 'gen') out.push(b.pair.dir === 'in' ? `${w(elOfIdx(other.idx))} 기운이 나를 키움` : `내 ${w(elOfIdx(me.idx))} 기운이 키워 줌`);
+    else if (x.k === 'same') out.push('같은 기운 친구');
+    else if (x.k === 'ctl') out.push('부딪히며 단단해짐');
+  }
+  b.inF.forEach((f) => out.unshift(`내게 없는 ${w(f.e)} ${f.n}개`));
+  b.outF.forEach((f) => out.push(`${josa(w(f.e), '을', '를')} 내가 채워 줌`));
+  return out.slice(0, 2).map((t) => `<span class="nw">${esc(t)}</span>`).join(' · ');
+}
+function mapSVG(ms, mi, bonds) {
+  const n = ms.length, W = 360, H = n === 2 ? 170 : 340, cx = 180, cy = n === 2 ? 70 : 170;
+  const centered = mi >= 0 && n >= 3;
+  const ring = centered ? ms.map((_, i) => i).filter((i) => i !== mi) : ms.map((_, i) => i);
+  const R = n === 2 ? 0 : n > 8 ? 112 : 108;
+  const pos = [];
+  if (n === 2) { pos[0] = [90, cy]; pos[1] = [270, cy]; }
+  else {
+    if (centered) pos[mi] = [cx, cy];
+    const t0 = -Math.PI / 2 + (centered ? Math.PI / ring.length : 0); // 내가 가운데면 바로 위를 비워 내 이름을 둔다
+    ring.forEach((i, k) => { const t = t0 + (2 * Math.PI * k) / ring.length; pos[i] = [cx + R * Math.cos(t), cy + R * Math.sin(t)]; });
+  }
+  const mine = mi >= 0 ? bonds.filter((b) => b.a === mi || b.b === mi) : bonds;
+  const best = mine.length ? Math.max(...mine.map((b) => b.score)) : 0;
+  const rankMine = [...mine].sort((x, y) => y.score - x.score);
+  const top3 = mi < 0 ? [...bonds].sort((x, y) => y.score - x.score).slice(0, 3) : [];
+  const lines = [], tags = [];
+  bonds.forEach((b) => {
+    const [x1, y1] = pos[b.a], [x2, y2] = pos[b.b];
+    const isMine = mi >= 0 && (b.a === mi || b.b === mi);
+    const hot = (mi >= 0 ? isMine : true) && b.score === best;
+    const sw = mi >= 0 ? (isMine ? 1.5 + (b.score - 60) / 7 : 1) : 1 + (b.score - 60) / 9;
+    const col = hot ? '#C2412F' : mi >= 0 ? (isMine ? '#191919' : '#D6D6D2') : '#191919';
+    const op = mi >= 0 ? 1 : 0.22 + ((b.score - 60) / 40) * 0.6;
+    lines.push(`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${sw.toFixed(1)}" stroke-opacity="${op.toFixed(2)}" stroke-linecap="round"/>`);
+    if ((isMine && (n <= 7 || b.score === best || rankMine.indexOf(b) < 3)) || top3.includes(b)) {
+      const from = isMine && b.b === mi ? 1 : 0;
+      const [fx, fy] = from ? pos[b.b] : pos[b.a], [tx, ty] = from ? pos[b.a] : pos[b.b];
+      const k = isMine ? (n > 7 ? 0.7 : 0.6) : 0.5;
+      const lx = fx + (tx - fx) * k, ly = fy + (ty - fy) * k;
+      const other = isMine ? (b.a === mi ? b.b : b.a) : b.a;
+      tags.push(`<g class="mtag${hot ? ' is-hot' : ''}" data-act="pair" data-i="${other}"><rect x="${(lx - 17).toFixed(1)}" y="${(ly - 11).toFixed(1)}" width="34" height="22" rx="11"/><text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}">${b.score}</text></g>`);
+    }
+  });
+  const nodes = ms.map((m, i) => {
+    const [x, y] = pos[i], el = elOfIdx(m.idx), r = i === mi && n >= 3 ? 30 : n > 8 ? 20 : 24, id = `mc${i}`;
+    // 이름표: 가운데 나는 위, 둘레 사람은 바깥쪽
+    let tx = x, ty = y + r + 16, anc = 'middle';
+    if (i === mi && n >= 3) ty = y - r - 9;
+    else if (n >= 3) {
+      const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+      tx = x + ux * (r + 6); ty = y + uy * (r + 10) + 4.5;
+      if (Math.abs(ux) > 0.35) anc = ux > 0 ? 'start' : 'end'; else ty = uy > 0 ? y + r + 15 : y - r - 7;
+    }
+    return `<g class="mnode${i === mi ? ' is-me' : ''}" data-act="pair" data-i="${i}" role="button" tabindex="0" aria-label="${esc(m.nick)}${i === mi ? '(나)' : ''} 보기">
+      <clipPath id="${id}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r - 2}"/></clipPath>
+      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${ELS[el].soft}" stroke="${ELS[el].color}" stroke-width="${i === mi ? 3 : 2}"/>
+      <image href="${charSrc(m.idx % 10, true)}" x="${(x - r * 0.85).toFixed(1)}" y="${(y - r * 0.8).toFixed(1)}" width="${(r * 1.7).toFixed(1)}" height="${(r * 1.7).toFixed(1)}" clip-path="url(#${id})" preserveAspectRatio="xMidYMax meet"/>
+      <text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anc}">${esc(shortNick(m.nick))}${i === mi ? ' (나)' : ''}</text></g>`;
+  });
+  return `<svg class="kmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="이 방 사람들 사이를 선으로 이은 기운 지도">${lines.join('')}${tags.join('')}${nodes.join('')}</svg>`;
+}
+function fillHTML(ms, mi) {
+  const me = ms[mi];
+  if (!me.counts) return '';
+  const zeros = me.counts.map((c, e) => (c === 0 ? e : -1)).filter((e) => e >= 0);
+  if (!zeros.length) return `<p class="fillnote">내 구슬엔 다섯 기운이 다 있어요, 빈칸이 없는 패예요</p>`;
+  return `<ul class="fills">${zeros.map((e) => {
+    let j = -1, best = 0;
+    ms.forEach((m, k) => { if (k !== mi && m.counts && m.counts[e] > best) { best = m.counts[e]; j = k; } });
+    const word = ELS[e].word;
+    return j >= 0
+      ? `<li><button data-act="pair" data-i="${j}">${elIcon(e, 22)}<span>내 구슬에 <b>${word} 0개</b>, <b>${esc(ms[j].nick)}</b>${josa(ms[j].nick, '이', '가').slice(ms[j].nick.length)} ${word} ${best}개로 채워 줘요</span></button></li>`
+      : `<li class="is-empty">${elIcon(e, 22)}<span>내 구슬에 <b>${word} 0개</b>, 이 방엔 ${josa(word, '이', '가')} 있는 친구가 아직 없어요<small>${word} 많은 친구를 불러 보세요</small></span></li>`;
+  }).join('')}</ul>`;
+}
+function mapHTML(ms, mi) {
+  const bonds = bondsOf(ms);
+  let list = '';
+  if (mi >= 0) {
+    const me = ms[mi];
+    const rows = ms.map((m, j) => (j === mi ? null : { j, b: bondOf(me, m) })).filter(Boolean).sort((x, y) => y.b.score - x.b.score || x.j - y.j);
+    list = `<h3 class="sub-h">나와의 점수</h3><ol class="bonds">${rows.map(({ j, b }, k) => `<li><button data-act="pair" data-i="${j}"><b class="bs${k === 0 ? ' is-hot' : ''}">${b.score}</b><span class="bn"><strong>${esc(ms[j].nick)}</strong><em>${b.label}</em></span><small>${bondWhy(b, me, ms[j])}</small></button></li>`).join('')}</ol>
+      <h3 class="sub-h">내 빈칸 채우미</h3>${fillHTML(ms, mi)}`;
+  }
+  return `<section class="block kmap-wrap">
+    <h2>기운 지도</h2>
+    <p class="sec-note">${mi >= 0 ? '선이 굵을수록 기운이 잘 맞는 사이, 빨간 선이 나와 가장 잘 맞는 친구예요' : '선이 굵을수록 기운이 잘 맞는 사이예요, 내 패를 넣으면 나와 각자의 점수가 보여요'}</p>
+    ${mapSVG(ms, mi, bonds)}
+    ${list}
+    <p class="note">점수는 태어난 날 글자끼리 손잡는지, 서로 키워 주는 기운인지, 내게 없는 기운을 채워 주는지로 매겨요, 누구든 60점 밑으로는 안 내려가요</p>
+  </section>`;
 }
 
 function pairLine(a, b) {
