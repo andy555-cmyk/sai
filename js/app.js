@@ -1,10 +1,10 @@
 // 기운패 — 화면 전체. 서버 없이 주소(#)와 이 기기 저장소만 쓴다
-import { fromBirth, iljuHanja, iljuKo, STEM_HANJA, BRANCH_HANJA } from './saju.js';
-import { fourPillars, stemHap, branchHap, hapResult, SAMHAP } from './pillars.js';
+import { fromBirth, iljuHanja, iljuKo, dayIndex, STEM_HANJA, BRANCH_HANJA, STEM_KO, BRANCH_KO } from './saju.js';
+import { fourPillars, stemHap, branchHap, hapResult, SAMHAP, BRANCH_EL } from './pillars.js';
 import { pairOf, PAIR_NAME, assignTitles, guiinFor, diagnose, EL_ORDER } from './rel.js';
 import { encodeRoom, decodeRoom, newRoomId, cleanNick, cleanRoomName, addMember, roomFull, loadStore, saveStore, NICK_MAX, ROOM_NAME_MAX, MAX_MEMBERS } from './room.js';
-import { STEMS, BRANCHES, ILJU_LINES, ELEMENT_ROLE, PAIRS, TITLES, GROUP, COPY } from './content.js';
-import { ELS, SCENES, rarityOf, josa, KNUM } from './data.js';
+import { STEMS, BRANCHES, ILJU_LINES, ELEMENT_ROLE, PAIRS, TITLES, GROUP, COPY, TODAY, MONTH_SEASON, HOUR_RANGE } from './content.js';
+import { ELS, SCENES, rarityOf, josa } from './data.js';
 import { cardSVG, cardBackSVG, byeongSVG, charSrc, elIcon, PANEL } from './art.js';
 import { cardBlob, roomBlob } from './share.js';
 
@@ -37,7 +37,7 @@ function countText(counts) {
 function paeHTML(idx, counts, { mini = false, back = false, flip = false, cls = '' } = {}) {
   const p = paeInfo(idx, counts);
   const front = `<div class="pae-face pae-front">${cardSVG({ idx, counts: counts || [0, 0, 0, 0, 0], img: charSrc(idx % 10, mini) })}
-    <span class="pae-no">제${p.no}호</span>
+    <span class="pae-no">No.${p.no}</span>
     <span class="pae-seal" aria-hidden="true"><i>${p.hanja[0]}</i><i>${p.hanja[1]}</i></span>
     ${p.rare && !mini ? `<span class="pae-rare">드문 패</span>` : ''}
     <p class="pae-name"><small>${esc(p.season)}의</small>${esc(p.name)}</p>
@@ -90,12 +90,12 @@ const DEMO_ROOM = [
 // 카드 해부: 점 위치는 카드 폭·높이에 대한 비율
 const ANAT = { idx: 2, counts: [2, 3, 1, 1, 1] };
 const ANAT_NOTES = [
-  { s: 'l', y: 0.15, x: 0.12, t: '제3호', d: '예순 장 가운데 몇 번째 패인지' },
+  { s: 'l', y: 0.15, x: 0.12, t: 'No.3', d: '60장 가운데 3번째 패' },
   { s: 'r', y: 0.155, x: 0.89, t: '도장', d: '생일의 한자 두 글자' },
-  { s: 'r', y: 0.3, x: 0.8, t: '하늘빛', d: '태어난 날이 품은 계절과 때, 열두 가지' },
-  { s: 'l', y: 0.47, x: 0.36, t: '기운 친구', d: '태어난 날이 정해 주는<br>열 가지 친구 중 하나' },
-  { s: 'l', y: 0.68, x: 0.31, t: '패 이름', d: '계절과 친구를 합친 예순 가지 이름' },
-  { s: 'r', y: 0.878, x: 0.93, t: '구슬', d: '태어난 때를 다섯 기운으로 센 개수<br>시간을 모르면 여섯 개' },
+  { s: 'r', y: 0.3, x: 0.8, t: '하늘빛', d: '태어난 날 글자가 뜻하는 계절과 때<br>12가지 중 하나' },
+  { s: 'l', y: 0.47, x: 0.36, t: '기운 친구', d: '태어난 날이 정해 주는<br>10가지 친구 중 하나' },
+  { s: 'l', y: 0.68, x: 0.31, t: '패 이름', d: '계절과 친구를 합친<br>60가지 이름' },
+  { s: 'r', y: 0.878, x: 0.93, t: '구슬', d: '생일 글자 8개를 다섯 기운으로 센 수<br>시간을 모르면 6개' },
 ];
 
 // 접혔다 펼쳐지는 병풍. 그림은 한 장을 폭마다 잘라 쓴다
@@ -144,7 +144,7 @@ function viewHome() {
   app.innerHTML = `
   <section class="hero">
     <h1><span class="thin">불이 셋 물이 하나</span><br>내 사주는 어떤 패일까</h1>
-    <p class="lead">생일을 넣으면 예순 장 중 내 패 한 장이 나와요<br>단톡방에 올리면 친구들 패가 모여 병풍이 펼쳐져요</p>
+    <p class="lead">생일을 넣으면 60장 중 내 패 한 장이 나와요<br>단톡방에 올리면 친구들 패가 모여 병풍이 펼쳐져요</p>
     <div class="cta">
       <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
       <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
@@ -181,7 +181,7 @@ function viewHome() {
   <section class="sec">
     <div class="sec-in center">
       <h2>열 가지 기운 친구</h2>
-      <p class="sec-sub">태어난 날의 하늘 글자가 친구를 정해요</p>
+      <p class="sec-sub">태어난 날이 10가지 중 하나를 정해요</p>
       <ul class="lineup">
         ${STEMS.map((s, i) => `<li><img src="${charSrc(i, true)}" alt="" loading="lazy" width="195" height="240"><i></i><b>${s.name}</b><span>${ELS[Math.floor(i / 2)].word}</span></li>`).join('')}
       </ul>
@@ -203,6 +203,17 @@ function viewHome() {
 }
 
 // ── 패 받기(입력) ───────────────────────────────
+// 1987·88년 여름 서머타임: 시계가 한 시간 빨랐으니 실제 시각으로 되돌린다
+function summerTime(s, t) {
+  const R = { 1987: [510, 1011], 1988: [508, 1009] }[s.y];
+  if (!t || !R) return { s, t };
+  const k = s.m * 100 + s.d;
+  const on = (k > R[0] || (k === R[0] && t.h >= 3)) && (k < R[1] || (k === R[1] && t.h < 2));
+  if (!on) return { s, t };
+  const d = new Date(Date.UTC(s.y, s.m - 1, s.d, t.h - 1, t.mi));
+  return { s: { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }, t: { h: d.getUTCHours(), mi: d.getUTCMinutes() } };
+}
+
 function viewMake(r) {
   const proxy = r.q.get('mode') === 'proxy';
   const roomCode = r.q.get('r') || '';
@@ -264,8 +275,8 @@ function viewMake(r) {
     const late = !known && f.late.checked;
     const b = fromBirth({ y, m: +f.m.value, d: +f.d.value, lunar: f.cal.value === 'lunar', leap: f.leap.checked, late: false });
     if (!b.ok) { err.textContent = b.err; return; }
-    const time = known ? { h: +f.h.value, mi: +f.mi.value } : null;
-    const p = fourPillars(b.solar, time, late);
+    const fx = summerTime(b.solar, known ? { h: +f.h.value, mi: +f.mi.value } : null);
+    const p = fourPillars(fx.s, fx.t, late);
     const card = { nick, idx: p.day, counts: p.counts, pillars: [p.year, p.month, p.day, p.hour], known, at: Date.now() };
     if (proxy) {
       const room = loadRoomByCode(roomCode);
@@ -296,6 +307,7 @@ function viewReveal(r) {
   <section class="reveal">
     <p class="eyebrow">${esc(me.nick)}의 기운패</p>
     <h1 class="reveal-q">뒤집기 전에 찍어 봐요<br>내 패에 가장 많은 기운은</h1>
+    <p class="reveal-hint">생일을 한자 ${me.known ? 8 : 6}글자로 적어 나무·불·흙·쇠·물로 나눠 세요</p>
     <div class="guess" role="group" aria-label="가장 많을 것 같은 기운">
       ${ELS.map((e, i) => `<button class="guess-b" data-g="${i}" style="--c:${e.color};--s:${e.soft}">${elIcon(i, 26)}<span>${e.word}</span></button>`).join('')}
     </div>
@@ -312,6 +324,7 @@ function flip(g, r) {
   $('.guess').classList.add('is-done');
   $('.linkbtn[data-g]').hidden = true;
   $('.reveal-q').textContent = '태어난 날의 기운이 고른 패';
+  $('.reveal-hint').hidden = true;
   pae.classList.remove('is-back');
   const mx = Math.max(...me.counts);
   const tops = me.counts.map((c, e) => (c === mx ? e : -1)).filter((e) => e >= 0);
@@ -320,8 +333,8 @@ function flip(g, r) {
   if (g >= 0) {
     const gw = ELS[g].word;
     msg = tops.includes(g)
-      ? `맞혔어요, ${josa(gw, '이', '가')} ${KNUM[mx]}`
-      : `아쉬워요, ${josa(topWords, '이', '가')} ${ro(KNUM[mx])} 가장 많았어요 (${josa(gw, '은', '는')} ${me.counts[g] ? KNUM[me.counts[g]] : '하나도 없어요'})`;
+      ? `맞혔어요, ${josa(gw, '이', '가')} ${mx}개로 가장 많아요`
+      : `아쉬워요, ${josa(topWords, '이', '가')} ${mx}개로 가장 많았어요 (${josa(gw, '은', '는')} ${me.counts[g]}개)`;
   }
   setTimeout(() => {
     $('.reveal-res').textContent = msg;
@@ -333,6 +346,79 @@ function flip(g, r) {
 }
 
 // ── 내 패 ───────────────────────────────────────
+// 한자 한 글자 칩: 글자, 읽기, 기운
+function glyph(ch, ko, el, cls = '') {
+  return `<span class="gl ${cls}" style="--c:${ELS[el].color};--s:${ELS[el].soft}"><b>${ch}</b><small>${ko} · ${ELS[el].word}</small></span>`;
+}
+// 왜 나는 이 패일까: 생일 → 글자 8개 → 다섯 기운 → 태어난 날이 나
+function whyHTML(me, p, tops, mx, missing) {
+  const pil = me.pillars || [];
+  const n = me.known ? 8 : 6;
+  const heads = ['해', '달', '날', '시간'];
+  const cols = pil.length ? [0, 1, 2, 3].map((i) => {
+    const x = pil[i];
+    if (x == null) return `<div class="col is-none"><span class="col-h">${heads[i]}</span><span class="gl is-q"><b>?</b><small>모름</small></span><span class="gl is-q"><b>?</b><small>모름</small></span><span class="col-f">몰라서<br>빼고 셌어요</span></div>`;
+    const st = x % 10, b = x % 12;
+    const foot = i === 0 ? `${BRANCHES[b].animal}띠` : i === 1 ? MONTH_SEASON[b].replace(' · ', '<br>') : i === 2 ? '<b>이게 나</b>' : HOUR_RANGE[b].replace(' ', '<br>');
+    return `<div class="col${i === 2 ? ' is-me' : ''}"><span class="col-h">${heads[i]}</span>${glyph(STEM_HANJA[st], STEM_KO[st], Math.floor(st / 2))}${glyph(BRANCH_HANJA[b], BRANCH_KO[b], BRANCH_EL[b])}<span class="col-f">${foot}</span></div>`;
+  }).join('') : '';
+  const ds = me.idx % 10, db = me.idx % 12;
+  return `<section class="block why">
+    <h2>왜 나는 이 패일까</h2>
+    <ol class="steps">
+      <li>
+        <p class="step-h"><em>1</em>생일을 한자 ${n}글자로 적어요</p>
+        <p class="step-d">태어난 해·달·날·시간을 옛 달력으로 적으면 두 글자씩 나와요${me.known ? '' : ', 시간을 모르면 6글자'}</p>
+        ${cols ? `<div class="eight">${cols}</div>
+        <p class="aside">띠는 태어난 해의 아래 글자예요, 사주의 새해는 입춘(2월 4일쯤)부터라 1월생은 띠가 한 해 앞일 수 있어요</p>` : ''}
+      </li>
+      <li>
+        <p class="step-h"><em>2</em>글자마다 다섯 기운 중 하나예요</p>
+        <p class="step-d">나무·불·흙·쇠·물로 나눠 세면 카드 아래 구슬 ${n}개가 돼요</p>
+        <ul class="elcount">${me.counts.map((c, e) => `<li class="${c ? '' : 'is-zero'}">${elIcon(e, 22)}<span>${ELS[e].word}</span><b>${c}</b></li>`).join('')}</ul>
+        <ul class="beadread">
+          ${tops.map((e) => `<li>${elIcon(e, 22)}<p><b>${ELS[e].word} ${mx}개로 가장 많아요, ${ELEMENT_ROLE[EL_ORDER[e]].role}</b>${esc(ELEMENT_ROLE[EL_ORDER[e]].line)}</p></li>`).join('')}
+          ${missing.length ? `<li>${missing.map((e) => elIcon(e, 22)).join('')}<p><b>${missing.map((e) => ELS[e].word).join('·')} 0개, 친구에게 빌려요</b>${missing.map((e) => ELEMENT_ROLE[EL_ORDER[e]].role).join(', ')} 몫은 이 기운이 많은 단톡방 친구가 채워 줘요</p></li>` : ''}
+        </ul>
+      </li>
+      <li>
+        <p class="step-h"><em>3</em>태어난 날 두 글자가 바로 나예요</p>
+        <p class="step-d">사주에서는 태어난 날을 나 자신으로 봐요, 흔히 말하는 띠는 태어난 해 글자예요</p>
+        <ul class="me2">
+          <li>${glyph(STEM_HANJA[ds], STEM_KO[ds], Math.floor(ds / 2))}<p><b>기운 친구 ${esc(p.name)}</b>위 글자는 10가지, 어떤 친구인지 정해요</p></li>
+          <li>${glyph(BRANCH_HANJA[db], BRANCH_KO[db], BRANCH_EL[db])}<p><b>${esc(p.br.season)}의 풍경</b>아래 글자는 12가지, 계절과 때를 정해요</p></li>
+        </ul>
+        <p class="step-d">두 글자가 차례로 짝을 지으면 모두 60가지, 내 패는 <b>60장 중 ${p.no}번</b>이에요</p>
+        <p class="aside">60살을 환갑이라 부르는 것도 이 60가지가 한 바퀴 돌아 태어난 해 글자로 돌아와서예요</p>
+      </li>
+    </ol>
+    <details class="real">
+      <summary><b>진짜일까</b>글자 계산은 진짜, 풀이는 놀이예요</summary>
+      <ul>
+        <li>글자는 옛 달력(만세력)과 같은 방식으로 셌어요, 다른 만세력 앱에 같은 생일을 넣으면 같은 글자가 나와요</li>
+        <li>해는 입춘에서, 달은 절기에서 바뀌어요, 그 순간을 태양 위치로 분 단위까지 계산했어요</li>
+        <li>한국 시간 30분 보정과 1987·88년 서머타임도 맞췄어요, 시간 글자는 앱마다 보정이 달라 가끔 다를 수 있어요</li>
+        <li>성격 풀이는 글자의 옛 뜻을 요즘 말로 옮긴 놀이예요, 맞으면 신기하고 아니면 웃어 넘기기</li>
+      </ul>
+    </details>
+  </section>`;
+}
+// 오늘의 기운: 오늘 날짜 위 글자와 내 태어난 날 위 글자를 맞대 본다
+function todayHTML(me) {
+  const now = new Date();
+  const t = dayIndex(now.getFullYear(), now.getMonth() + 1, now.getDate());
+  const te = elOfIdx(t), mine = elOfIdx(me.idx);
+  const k = te === mine ? 'same' : (te + 1) % 5 === mine ? 'in' : (mine + 1) % 5 === te ? 'out' : (mine + 2) % 5 === te ? 'hold' : 'shape';
+  const d = TODAY[k];
+  return `<div class="block today">
+    <h2>오늘의 기운</h2>
+    <div class="today-card"><img src="${charSrc(t % 10, true)}" alt="" width="195" height="240" loading="lazy">
+      <p><small>${now.getMonth() + 1}월 ${now.getDate()}일 · ${iljuKo(t)}(${iljuHanja(t)})일</small><b>오늘의 기운 친구는 ${STEMS[t % 10].name}</b></p></div>
+    <p class="today-type"><b>나에게는 ${esc(d.name)}</b>${esc(d.line)}</p>
+    <p class="note">오늘 날짜 위 글자와 내 태어난 날 위 글자를 맞대 봤어요, 내일은 또 바뀌어요</p>
+  </div>`;
+}
+
 function viewMe(r) {
   if (!store.me) { location.hash = '#/make'; return; }
   const me = store.me;
@@ -341,8 +427,6 @@ function viewMe(r) {
   const tops = me.counts.map((c, e) => (c === mx ? e : -1)).filter((e) => e >= 0);
   const missing = me.counts.map((c, e) => (c === 0 ? e : -1)).filter((e) => e >= 0);
   const roomCode = r.q.get('r');
-  const pil = me.pillars || [];
-  const pilName = ['태어난 해', '태어난 달', '태어난 날', '태어난 때'];
   const rooms = Object.values(store.rooms).filter((x) => x && x.members && x.members.length).sort((x, y) => (y.at || 0) - (x.at || 0)).slice(0, 6);
   app.innerHTML = `
   <section class="me">
@@ -353,36 +437,34 @@ function viewMe(r) {
       </div>
     </div>
     <div class="me-text">
-      <p class="eyebrow">제${p.no}호 · ${p.ko} 일주 · ${esc(me.nick)}</p>
+      <p class="eyebrow">No.${p.no} · ${p.ko}(${p.hanja}) · ${esc(me.nick)}</p>
       <h1>${esc(p.season)}의 ${esc(p.name)}</h1>
       <p class="me-tag">${esc(p.st.tagline)}</p>
       ${p.rare ? `<p class="me-rare"><b>드문 패</b>${esc(p.rare.label)}, ${p.rare.per}</p>` : ''}
 
-      <div class="block">
-        <h2>구슬 읽기</h2>
-        <ul class="beadread">
-          ${tops.map((e) => `<li>${elIcon(e, 22)}<p><b>${josa(ELS[e].word, '이', '가')} ${KNUM[mx]}, ${ELEMENT_ROLE[EL_ORDER[e]].role}</b>${esc(ELEMENT_ROLE[EL_ORDER[e]].line)}</p></li>`).join('')}
-          ${missing.length ? `<li>${missing.map((e) => elIcon(e, 22)).join('')}<p><b>${missing.map((e) => ELS[e].word).join('·')} 자리는 비어 있어요</b>${missing.map((e) => ELEMENT_ROLE[EL_ORDER[e]].role).join(', ')} 몫은 단톡방 친구에게 빌려요</p></li>` : ''}
-        </ul>
-        <p class="note">${me.known ? '네 기둥 여덟 글자를 기운별로 센 구슬이에요' : '태어난 시간을 몰라서 세 기둥 여섯 글자로 셌어요'}</p>
-      </div>
+      ${whyHTML(me, p, tops, mx, missing)}
 
       <div class="block">
         <h2>기운 친구 ${esc(p.name)}</h2>
         <ul class="traits">${p.st.traits.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <h3 class="sub-h">이런 순간에 티 나요</h3>
+        <dl class="kv moments">${p.st.moments.map((m) => `<div><dt>${esc(m.at)}</dt><dd>${esc(m.t)}</dd></div>`).join('')}</dl>
+        <h3 class="sub-h">알아 두면 좋은 것</h3>
         <dl class="kv">
-          <div><dt>이럴 때 보여요</dt><dd>${esc(p.st.scene)}</dd></div>
-          <div><dt>가끔은</dt><dd>${esc(p.st.soft)}</dd></div>
-          <div><dt>그림 속 버릇</dt><dd>${esc(p.st.quirk)}</dd></div>
-          <div><dt>태어난 날의 결</dt><dd>${esc(p.br.mood)} ${esc(p.br.season)}</dd></div>
+          <div><dt>가끔은 이래요</dt><dd>${esc(p.st.soft)}</dd></div>
+          <div><dt>이렇게 대해 주면</dt><dd>${esc(p.st.likes)}</dd></div>
+          <div><dt>왜 ${esc(p.name)} 그림일까</dt><dd>${STEM_KO[me.idx % 10]}(${STEM_HANJA[me.idx % 10]})${josa(STEM_KO[me.idx % 10], '은', '는').slice(1)} ${esc(josa(p.st.why, '을', '를'))} 뜻하는 글자예요<small>그래서 그림 속에선 ${esc(p.st.quirk)}</small></dd></div>
         </dl>
       </div>
 
-      <details class="block pillars">
-        <summary>패 뒷면, 네 기둥 보기</summary>
-        <ol class="pil">${pil.map((x, i) => x == null ? `<li><span>${pilName[i]}</span><b>모름</b></li>` : `<li><span>${pilName[i]}</span><b>${iljuHanja(x)}</b><small>${iljuKo(x)}</small></li>`).join('')}</ol>
-        <p class="note">${esc(COPY.ipchunNote)}</p>
-      </details>
+      <div class="block">
+        <h2>태어난 날의 풍경</h2>
+        <p class="scape"><b>${esc(p.br.season)}</b>${esc(p.br.mood)} 때</p>
+        <p class="scape-t">${esc(p.br.trait)}</p>
+        <p class="note">태어난 날 아래 글자 ${BRANCH_KO[me.idx % 12]}(${BRANCH_HANJA[me.idx % 12]}·${esc(p.br.animal)})${josa(BRANCH_KO[me.idx % 12], '이', '가').slice(1)} 뜻하는 때예요, 실제로 태어난 계절은 위 표의 ‘달’ 칸에 있어요</p>
+      </div>
+
+      ${todayHTML(me)}
 
       ${rooms.length ? `<div class="block myrooms">
         <h2>내가 모은 방</h2>
@@ -521,10 +603,10 @@ function viewRoom(r) {
       <p class="diag-line">${n === 2 ? pairLine(ms[0], ms[1]) : dg.dominant ? esc(GROUP.dominantLine[dg.dominant]) : esc(GROUP.balanced)}</p>
       <ul class="elcount">${dg.counts.map((c, e) => `<li class="${c ? '' : 'is-zero'}">${elIcon(e, 22)}<span>${ELS[e].word}</span><b>${c}</b></li>`).join('')}</ul>
       ${dg.complete ? `<p class="badge"><b>${esc(GROUP.complete.title)}</b>${esc(GROUP.complete.line)}</p>` : ''}
-      ${sam.map((s) => `<p class="badge"><b>삼합</b>${s.text}</p>`).join('')}
-      ${haps.length ? `<p class="badge"><b>합</b>${haps.map((h) => `${esc(ms[h.a].nick)}${josaWa(ms[h.a].nick)} ${esc(ms[h.b].nick)}`).join(', ')} 사이에 합이 났어요</p>` : ''}
+      ${sam.map((s) => `<p class="badge"><b>한 팀</b><span>${s.text}</span></p>`).join('')}
+      ${haps.length ? `<p class="badge"><b>찰떡</b>${haps.map((h) => `${esc(ms[h.a].nick)}${josaWa(ms[h.a].nick)} ${esc(ms[h.b].nick)}`).join(', ')} 사이엔 태어난 날 글자끼리 끌어당기는 힘이 있어요</p>` : ''}
       ${dg.missing.length ? `<ul class="missing">${dg.missing.map((e) => `<li>${elIcon(EL_ORDER.indexOf(e), 20)}${esc(GROUP.missing[e])}</li>`).join('')}</ul>` : ''}
-      <p class="note">방의 기운은 각자 태어난 날의 하늘 글자로 셌어요</p>
+      <p class="note">방의 기운은 각자의 기운 친구로 셌어요</p>
     </section>` : ''}
 
   </section>`;
@@ -562,9 +644,13 @@ function hapPairs(ms) {
 }
 const EL_WORD = ELS.map((e) => e.word);
 function samhapOf(ms) {
-  const brs = new Set(ms.map((m) => m.idx % 12));
-  return SAMHAP.filter((s) => s.set.every((b) => brs.has(b))).map((s) =>
-    ({ text: `${s.set.map((b) => BRANCH_HANJA[b]).join('')}이 모여 ${EL_WORD[s.el]} 기운 한 판이 섰어요` }));
+  const out = [];
+  for (const t of SAMHAP) {
+    const who = t.set.map((b) => ms.find((m) => m.idx % 12 === b));
+    if (!who.every(Boolean)) continue;
+    out.push({ text: `<span class="nw">${who.map((m) => esc(m.nick)).join('·')}</span> 셋은 태어난 날 동물이 <span class="nw">${t.set.map((b) => BRANCHES[b].animal).join('·')}</span>, 모이면 ${EL_WORD[t.el]} 기운 한 팀이에요` });
+  }
+  return out;
 }
 
 // 짝 보기(병풍 한 폭을 눌렀을 때)
@@ -590,12 +676,14 @@ function openPair(i) {
     else if (p.kind === 'gen') { const g = PAIRS.gen[p.key]; scene = g.scene; mine = p.dir === 'in' ? g.taker : g.giver; tip = g.tip; }
     else { const c = PAIRS.ctl[p.key]; scene = c.scene; tip = c.tip; common = c.common; }
     const sh = stemHap(me.idx, m.idx), bh = branchHap(me.idx, m.idx);
-    const hapLine = sh ? `하늘 글자 ${STEM_HANJA[me.idx % 10]}${STEM_HANJA[m.idx % 10]}가 합을 이뤄 ${EL_WORD[hapResult(me.idx, m.idx)]} 기운이 새로 생기는 짝`
-      : bh ? `땅 글자 ${BRANCH_HANJA[me.idx % 12]}${BRANCH_HANJA[m.idx % 12]}가 서로 끌어당기는 육합 짝` : '';
+    const aS = STEM_KO[me.idx % 10], bS = STEM_KO[m.idx % 10];
+    const aA = BRANCHES[me.idx % 12].animal, bA = BRANCHES[m.idx % 12].animal;
+    const hapLine = sh ? `태어난 날 위 글자 ${aS}(${STEM_HANJA[me.idx % 10]})${josaWa(aS)} ${bS}(${STEM_HANJA[m.idx % 10]})${josa(bS, '이', '가').slice(1)} 손을 잡으면 ${EL_WORD[hapResult(me.idx, m.idx)]} 기운이 새로 생겨요`
+      : bh ? `태어난 날 동물 ${aA}${josaWa(aA)} ${josa(bA, '이', '가')} 서로 끌어당기는 짝이에요` : '';
     body = `<div class="pair-two">${paeHTML(me.idx, me.counts, { mini: true, cls: 'sheetcard pae--bare' })}${sh || bh ? '<span class="hap-seal" aria-hidden="true">合</span>' : '<span class="pair-x" aria-hidden="true"></span>'}${paeHTML(m.idx, m.counts, { mini: true, cls: 'sheetcard pae--bare' })}</div>
       <p class="pair-kind">${PAIR_NAME[p.kind]}</p>
       <h2>나와 ${esc(m.nick)}</h2>
-      ${hapLine ? `<p class="hapline"><b>합</b>${hapLine}</p>` : ''}
+      ${hapLine ? `<p class="hapline"><b>찰떡</b>${hapLine}</p>` : ''}
       <p class="pair-scene">${esc(scene)}</p>
       ${mine ? `<p class="pair-mine">${esc(mine)}</p>` : ''}
       ${common ? `<p class="pair-common"><b>둘의 같은 점</b>${esc(common)}</p>` : ''}
@@ -604,13 +692,6 @@ function openPair(i) {
   openSheet(body);
 }
 function josaWa(w) { return josa(w, '과', '와').slice(w.length); }
-// 「셋으로」「둘로」 — ㄹ 받침은 「로」
-function ro(w) {
-  const c = w.charCodeAt(w.length - 1) - 0xac00;
-  if (c < 0 || c > 11171) return w + '로';
-  const j = c % 28;
-  return w + (j === 0 || j === 8 ? '로' : '으로');
-}
 
 // 새 방 만들기
 function openNewRoom() {
@@ -658,11 +739,11 @@ function viewDex() {
   app.innerHTML = `
   <section class="dex">
     <p class="eyebrow">카드첩</p>
-    <h1>예순 칸 중 <b>${n}</b>칸</h1>
+    <h1>60칸 중 <b>${n}</b>칸</h1>
     <p class="lead">${n ? '단톡방에서 친구 패를 볼 때마다 한 칸씩 채워져요' : '내 패를 받고 단톡방에 링크를 올리면 칸이 채워져요'}</p>
     <ol class="dexgrid">${Array.from({ length: 60 }, (_, i) => got[i]
-      ? `<li><button data-act="dexcard" data-i="${i}" aria-label="제${i + 1}호 ${esc(paeInfo(i).title)}">${thumbHTML(i)}<span>${esc(STEMS[i % 10].name)}</span></button></li>`
-      : `<li>${thumbHTML(i, { locked: true })}<span class="sr">제${i + 1}호 빈칸</span></li>`).join('')}</ol>
+      ? `<li><button data-act="dexcard" data-i="${i}" aria-label="No.${i + 1} ${esc(paeInfo(i).title)}">${thumbHTML(i)}<span>${esc(STEMS[i % 10].name)}</span></button></li>`
+      : `<li>${thumbHTML(i, { locked: true })}<span class="sr">No.${i + 1} 빈칸</span></li>`).join('')}</ol>
     ${store.me ? '' : '<a class="btn btn-main" href="#/make">내 기운패 받기</a>'}
   </section>`;
 }
@@ -730,7 +811,7 @@ document.addEventListener('click', async (e) => {
   if (act === 'shareroom') return shareRoom();
   if (act === 'dexcard') {
     const i = +b.dataset.i;
-    return openSheet(`<div class="pair-one">${paeHTML(i, null, { cls: 'sheetcard' })}</div><h2>${esc(paeInfo(i).title)}</h2><p class="pair-sub">제${i + 1}호 · ${iljuKo(i)} 일주</p>`);
+    return openSheet(`<div class="pair-one">${paeHTML(i, null, { cls: 'sheetcard' })}</div><h2>${esc(paeInfo(i).title)}</h2><p class="pair-sub">No.${i + 1} · ${iljuKo(i)}(${iljuHanja(i)})</p>`);
   }
   if (act === 'savecard') {
     b.disabled = true;

@@ -62,7 +62,7 @@ async function drawCard(ctx, x, y, s, me, info) {
   fit(ctx, ch, { x: x + CHAR_BOX.x * s, y: y + CHAR_BOX.y * s, w: CHAR_BOX.w * s, h: CHAR_BOX.h * s });
   ctx.restore();
   const cx = x + 300 * s;
-  text(ctx, `제${info.no}호`, x + 96 * s, y + 166 * s, `600 ${26 * s}px ${SANS}`, '#6A5530', 'left');
+  text(ctx, `No.${info.no}`, x + 96 * s, y + 166 * s, `600 ${26 * s}px ${SANS}`, '#6A5530', 'left');
   text(ctx, info.hanja[0], x + 479 * s, y + 152 * s, `700 ${26 * s}px ${HAN}`, '#FFF4E6');
   text(ctx, info.hanja[1], x + 479 * s, y + 180 * s, `700 ${26 * s}px ${HAN}`, '#FFF4E6');
   text(ctx, `${info.season}의`, cx, y + 640 * s, `500 ${28 * s}px ${SANS}`, '#6A5A3E');
@@ -147,7 +147,7 @@ export async function roomBlob(room, { titles, dg, slots, mi }) {
   y += 50;
   const head = ms.length === 2 ? GROUP.duoTitle : dg.dominant ? GROUP.dominant[dg.dominant] : '고르게 섞인 방';
   text(ctx, head, W / 2, y, `800 46px ${SANS}`, INK);
-  if (dg.complete) text(ctx, '오행 완성', W / 2, y + 58, `700 32px ${SANS}`, INK2);
+  if (dg.complete) text(ctx, GROUP.complete.title, W / 2, y + 58, `700 32px ${SANS}`, INK2);
   text(ctx, '귀인은 방에 들어온 사람에게만 보여요', W / 2, H - 140, `500 32px ${SANS}`, INK2);
   text(ctx, SITE, W / 2, H - 86, `400 30px ${SANS}`, SUB);
   return toBlob(cv);

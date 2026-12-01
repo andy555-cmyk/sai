@@ -267,6 +267,55 @@ body[data-view="home"] #app { max-width: none; padding: 0 }
 .pillars summary::-webkit-details-marker { display: none }
 .pillars summary::after { content: "+"; font-size: 26px; font-weight: 300; line-height: 1 }
 .pillars[open] summary::after { content: "−" }
+/* 왜 이 패일까 */
+.steps { list-style: none; margin-top: 18px; display: grid; gap: 34px }
+.step-h { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; color: var(--ink); letter-spacing: -.02em }
+.step-h em { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-style: normal; font-size: 15px; font-weight: 700 }
+.step-d { font-size: 16px; color: var(--ink2); margin-top: 8px; word-break: keep-all }
+.step-d b { color: var(--ink); white-space: nowrap }
+.aside { font-size: 15px; color: var(--sub); margin-top: 10px; word-break: keep-all }
+.eight { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px }
+.eight .col { display: grid; gap: 6px; justify-items: stretch; text-align: center; padding: 10px 6px 12px; border-radius: 14px; background: var(--gray) }
+.eight .col.is-me { background: #fff; box-shadow: inset 0 0 0 2px var(--ink) }
+.col-h { font-size: 14px; font-weight: 700; color: var(--sub) }
+.col-f { font-size: 13px; line-height: 1.35; color: var(--ink2); min-height: 2.7em; display: grid; place-items: center; word-break: keep-all }
+.col-f b { font-size: 15px; color: var(--ink) }
+.gl { display: grid; justify-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 10px; background: color-mix(in srgb, var(--c) 13%, #fff); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent) }
+.gl b { font-family: var(--han); font-size: 28px; line-height: 1.1; font-weight: 700; color: color-mix(in srgb, var(--c) 82%, #000); letter-spacing: 0 }
+.gl small { font-size: 13px; font-weight: 600; color: var(--ink2); white-space: nowrap }
+.gl.is-q { background: #fff; box-shadow: inset 0 0 0 1px var(--line) }
+.gl.is-q b { color: #B5B5B2; font-family: inherit }
+.why .elcount { margin-top: 14px }
+.why .beadread { margin-top: 18px }
+.me2 { list-style: none; margin-top: 14px; display: grid; gap: 10px }
+.me2 li { display: flex; gap: 14px; align-items: center }
+.me2 .gl { flex: none; width: 74px }
+.me2 p { font-size: 15px; color: var(--sub); word-break: keep-all }
+.me2 p b { display: block; font-size: 17px; color: var(--ink) }
+.real { margin-top: 30px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line) }
+.real summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 56px; font-size: 16px; color: var(--ink2); padding-right: 30px; position: relative }
+.real summary::-webkit-details-marker { display: none }
+.real summary::after { content: "+"; position: absolute; right: 2px; font-size: 24px; font-weight: 300; color: var(--ink) }
+.real[open] summary::after { content: "−" }
+.real summary b { flex: none; background: var(--ink); color: #fff; font-size: 13px; padding: 3px 8px; border-radius: 6px }
+.real ul { list-style: none; display: grid; gap: 10px; padding: 0 0 18px }
+.real li { position: relative; padding-left: 16px; font-size: 15px; color: var(--ink2); word-break: keep-all }
+.real li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 50%; background: var(--sub) }
+.sub-h { font-size: 17px; font-weight: 700; margin-top: 30px; letter-spacing: -.02em }
+.sub-h + .kv { margin-top: 8px }
+.kv dd small { display: block; font-size: 15px; color: var(--sub); margin-top: 4px }
+.scape { margin-top: 14px; font-size: 17px; color: var(--ink2) }
+.scape b { display: block; font-size: 22px; color: var(--ink); letter-spacing: -.03em }
+.scape-t { margin-top: 8px; font-size: 17px; color: var(--ink2) }
+.today-card { display: flex; gap: 14px; align-items: center; margin-top: 16px; padding: 14px 16px; border-radius: 16px; background: var(--gray) }
+.today-card img { width: 64px; height: auto; flex: none }
+.today-card small { display: block; font-size: 14px; color: var(--sub) }
+.today-card b { display: block; font-size: 19px; letter-spacing: -.02em; margin-top: 2px }
+.today-type { margin-top: 14px; font-size: 17px; color: var(--ink2) }
+.today-type b { display: block; font-size: 19px; color: var(--ink) }
+.reveal-hint { font-size: 15px; color: var(--sub); margin-top: 10px; word-break: keep-all }
+.reveal-hint[hidden] { display: none }
+.nw { white-space: nowrap }
 .roomlist { list-style: none; margin-top: 14px; border-top: 1px solid var(--line) }
 .roomlist a { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 58px; border-bottom: 1px solid var(--line); text-decoration: none; font-size: 18px }
 .roomlist a:hover b { text-decoration: underline; text-underline-offset: 4px }
