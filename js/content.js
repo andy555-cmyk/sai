@@ -455,7 +455,7 @@ export const COPY = {
   revealLead: '태어난 날의 기운이 고른 나는',
   shareRoom: '단톡방에 우리 풍경 보내기',
   shareSelf: '내 카드 스토리에 올리기',
-  inviteText: '우리 방 풍경 나왔어\n너의 귀인이 누군지 들어와서 봐',
+  inviteText: '우리 방 패 모이는 중\n너랑 나 몇 점인지 들어와서 봐',
   privacyLine: '생일은 저장하지 않아요, 이 기기 안에서만 계산하고 결과만 방에 올려요',
   ipchunNote: '사주의 새해는 입춘부터라 정미년은 2월 4일에 시작돼요',
   notForHiring: '서로 알아 가는 놀이예요, 사람을 뽑거나 평가할 땐 쓰지 말아 주세요',

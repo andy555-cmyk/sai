@@ -143,60 +143,33 @@ function viewHome() {
   const sampleOwned = new Set([2, 50, 26, 9, 43, 13, 57, 30, 36]);
   app.innerHTML = `
   <section class="hero">
-    <h1><span class="thin">불이 셋 물이 하나</span><br>내 사주는 어떤 패일까</h1>
-    <p class="lead">생일을 넣으면 60장 중 내 패 한 장이 나와요<br>단톡방에 올리면 친구들 패가 모여 병풍이 펼쳐져요</p>
+    <h1><span class="thin">생일만 넣으면</span><br>나를 닮은 사주 캐릭터</h1>
+    <p class="lead">내 성격을 닮은 캐릭터 패가 한 장 나와요<br>단톡방에 올리면 친구랑 몇 점 맞는지 보여요</p>
     <div class="cta">
       <a class="btn btn-main" href="${store.me ? '#/me' : '#/make'}">${store.me ? '내 기운패 보기' : '내 기운패 받기'}</a>
-      <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">단톡방 패 모으기</a>
+      <a class="btn btn-sub" href="${store.me ? '#/me?room=1' : '#/make?next=room'}">친구랑 점수 보기</a>
     </div>
     ${foldHTML(heroRoom.map((m, i) => ({ stem: m.idx % 10, nick: m.nick, i }) ).concat([{ empty: true }]), domOf(diagnose(heroRoom)), { label: `${heroRoom.map((m) => m.nick).join(', ')}의 패가 모인 병풍` })}
   </section>
 
-  <section class="sec sec-dark anat">
-    <div class="sec-in">
-      <h2>패 한 장에 담긴 것</h2>
-      <p class="sec-sub">생일 하나로 여섯 가지가 정해져요</p>
-      <div class="anat-stage">
-        ${paeHTML(ANAT.idx, ANAT.counts)}
-        <ul class="anat-notes">
-          ${ANAT_NOTES.map((a) => `<li class="${a.s}" style="--y:${a.y * 100}%;--x:${a.x}"><b>${a.t}</b><span>${a.d}</span></li>`).join('')}
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec sec-gray">
-    <div class="sec-in seats">
-      <div>
-        <h2>셋만 모여도<br>방 안에 자리가 생겨요</h2>
-        <p class="sec-sub">서로의 기운을 맞대 보고<br>누가 어떤 자리인지 정해 줘요</p>
-        <p class="note">누가 누구의 귀인인지는 방에 들어온 사람에게만 보여요</p>
-      </div>
-      <ol class="seatlist">
-        ${DEMO_ROOM.map((m, i) => `<li><img src="${charSrc(m.idx % 10, true)}" alt="" loading="lazy" width="195" height="240"><b>${esc(m.nick)}<em>${TITLES[titles[i]].name}</em></b><p>${esc(TITLES[titles[i]].desc)}</p></li>`).join('')}
+  <section class="sec">
+    <div class="sec-in howto">
+      <h2>이렇게 놀아요</h2>
+      <ol class="steps3">
+        <li><b>1</b><div><strong>생일 넣기</strong><span>양력·음력 다 돼요, 생일은 저장하지 않아요</span></div><i class="s3-date">1995<br>3. 14</i></li>
+        <li><b>2</b><div><strong>내 패 받기</strong><span>나를 닮은 캐릭터와 성격이 나와요</span></div>${thumbHTML(ANAT.idx)}</li>
+        <li><b>3</b><div><strong>단톡방에 올리기</strong><span>친구들이 패를 넣으면 나랑 몇 점인지 보여요</span></div><i class="s3-score">92<small>점</small></i></li>
       </ol>
     </div>
   </section>
 
   <section class="sec">
     <div class="sec-in center">
-      <h2>열 가지 기운 친구</h2>
-      <p class="sec-sub">태어난 날이 10가지 중 하나를 정해요</p>
+      <h2>패에 나오는 열 캐릭터</h2>
+      <p class="sec-sub">태어난 날로 이 중 하나가 정해져요</p>
       <ul class="lineup">
         ${STEMS.map((s, i) => `<li><img src="${charSrc(i, true)}" alt="" loading="lazy" width="195" height="240"><i></i><b>${s.name}</b><span>${ELS[Math.floor(i / 2)].word}</span></li>`).join('')}
       </ul>
-    </div>
-  </section>
-
-  <section class="sec sec-gray">
-    <div class="sec-in dexpromo">
-      <div>
-        <p class="bignum">60<small>칸</small></p>
-        <h2>친구 패를 볼 때마다<br>카드첩이 한 칸씩</h2>
-        <p class="sec-sub">같은 방 친구들 패가 그대로 모여요</p>
-        <a class="btn btn-main" href="#/dex">내 카드첩 열기</a>
-      </div>
-      <div class="dexmini" aria-hidden="true">${Array.from({ length: 60 }, (_, i) => thumbHTML(i, { locked: !sampleOwned.has(i) })).join('')}</div>
     </div>
   </section>`;
   armFolds();
@@ -442,29 +415,25 @@ function viewMe(r) {
       <p class="me-tag">${esc(p.st.tagline)}</p>
       ${p.rare ? `<p class="me-rare"><b>드문 패</b>${esc(p.rare.label)}, ${p.rare.per}</p>` : ''}
 
-      ${whyHTML(me, p, tops, mx, missing)}
-
       <div class="block">
-        <h2>기운 친구 ${esc(p.name)}</h2>
+        <h2>${esc(p.name)}${josa(p.name, '은', '는').slice(p.name.length)} 이런 사람</h2>
         <ul class="traits">${p.st.traits.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <h3 class="sub-h">이런 순간에 티 나요</h3>
         <dl class="kv moments">${p.st.moments.map((m) => `<div><dt>${esc(m.at)}</dt><dd>${esc(m.t)}</dd></div>`).join('')}</dl>
-        <h3 class="sub-h">알아 두면 좋은 것</h3>
-        <dl class="kv">
-          <div><dt>가끔은 이래요</dt><dd>${esc(p.st.soft)}</dd></div>
-          <div><dt>이렇게 대해 주면</dt><dd>${esc(p.st.likes)}</dd></div>
-          <div><dt>왜 ${esc(p.name)} 그림일까</dt><dd>${STEM_KO[me.idx % 10]}(${STEM_HANJA[me.idx % 10]})${josa(STEM_KO[me.idx % 10], '은', '는').slice(1)} ${esc(josa(p.st.why, '을', '를'))} 뜻하는 글자예요<small>그래서 그림 속에선 ${esc(p.st.quirk)}</small></dd></div>
-        </dl>
-      </div>
-
-      <div class="block">
-        <h2>태어난 날의 풍경</h2>
-        <p class="scape"><b>${esc(p.br.season)}</b>${esc(p.br.mood)} 때</p>
-        <p class="scape-t">${esc(p.br.trait)}</p>
-        <p class="note">태어난 날 아래 글자 ${BRANCH_KO[me.idx % 12]}(${BRANCH_HANJA[me.idx % 12]}·${esc(p.br.animal)})${josa(BRANCH_KO[me.idx % 12], '이', '가').slice(1)} 뜻하는 때예요, 실제로 태어난 계절은 위 표의 ‘달’ 칸에 있어요</p>
+        <p class="likes"><b>이렇게 대해 주면 좋아요</b>${esc(p.st.likes)}</p>
       </div>
 
       ${todayHTML(me)}
+
+      <details class="block more">
+        <summary><b>왜 이 패가 나왔을까</b><span>생일 한자 8글자로 정해져요</span></summary>
+        ${whyHTML(me, p, tops, mx, missing).replace(/<h2>[^<]*<\/h2>/, '')}
+        <dl class="kv">
+          <div><dt>왜 ${esc(p.name)} 그림일까</dt><dd>${STEM_KO[me.idx % 10]}(${STEM_HANJA[me.idx % 10]})${josa(STEM_KO[me.idx % 10], '은', '는').slice(1)} ${esc(josa(p.st.why, '을', '를'))} 뜻하는 글자예요<small>그래서 그림 속에선 ${esc(p.st.quirk)}</small></dd></div>
+          <div><dt>태어난 날의 풍경</dt><dd>${esc(p.br.season)}, ${esc(p.br.mood)} 때<small>${esc(p.br.trait)}</small></dd></div>
+          <div><dt>가끔은 이래요</dt><dd>${esc(p.st.soft)}</dd></div>
+        </dl>
+      </details>
 
       ${rooms.length ? `<div class="block myrooms">
         <h2>내가 모은 방</h2>
@@ -472,8 +441,8 @@ function viewMe(r) {
       </div>` : ''}
 
       ${roomCode ? '' : `<div class="me-next">
-        <h2>${rooms.length ? '다른 단톡방에도 올려 볼까요' : '친구들 패도 궁금하다면'}</h2>
-        <p>링크를 단톡방에 올리면 친구들 패가 모여<br>누가 누구의 귀인인지 보여요</p>
+        <h2>${rooms.length ? '다른 단톡방에도 올려 볼까요' : '친구랑 몇 점일까'}</h2>
+        <p>링크를 단톡방에 올리면 친구들이 패를 넣고<br>나랑 몇 점 맞는지 바로 보여요</p>
         <button class="btn btn-main" data-act="newroom">단톡방에 링크 올리기</button>
       </div>`}
 
@@ -534,7 +503,7 @@ function hookLine(ms) {
   const nm = (m) => `${esc(m.nick)}`;
   if (ms.length === 1) return `들어가면 ${nm(ms[0])}${josaWa(ms[0].nick)} 무슨 사이인지 바로 보여요`;
   const who = ms.length <= 3 ? ms.map(nm).join('·') : `${ms.slice(0, 2).map(nm).join('·')} 등 ${ms.length}명`;
-  return `들어가면 ${who} 중 누가 내 귀인인지 보여요`;
+  return `패를 넣으면 ${who} 각각 나랑 몇 점인지 보여요`;
 }
 
 function viewRoom(r) {
@@ -585,31 +554,24 @@ function viewRoom(r) {
     </div>
     ${r.q.get('joined') ? `<p class="joined">새 링크를 단톡방에 올려야 다른 사람 화면에도 이 패가 보여요</p>` : r.q.get('s') ? `<p class="joined">친구가 패를 넣으면 새 링크가 단톡방에 다시 올라와요</p>` : ''}
 
-    ${gi ? `<section class="block guiin">
-      <h2>나의 귀인</h2>
-      ${guiinHTML(ms, mi, gi)}
-    </section>` : mi < 0 && n >= 2 ? `<section class="block guiin is-locked"><h2>나의 귀인</h2><p>내 패를 넣으면 이 방에서 누가 내 귀인인지 보여요</p></section>` : ''}
-
     ${n >= 2 ? mapHTML(ms, mi) : ''}
 
-    ${n >= 3 ? `<section class="block">
-      <h2>이 방의 자리</h2>
+    ${n >= 2 ? `<details class="block more"><summary><b>우리 방 분위기</b><span>${n >= 3 ? '각자의 자리와 ' : ''}방에 많은 기운</span></summary>
+      ${n >= 3 ? `<h3 class="sub-h">이 방의 자리</h3>
       <ul class="titles">${ms.map((m, i) => {
         const t = TITLES[titles[i]];
         return `<li class="${i === mi ? 'is-me' : ''}"><span class="t-name">${esc(m.nick)}${i === mi ? '<i class="me-dot" aria-hidden="true"></i>' : ''}</span><b class="t-title">${t.name}</b><p>${esc(t.desc)}${i === mi ? `<small>${esc(t.how)}, ${esc(t.soothe)}</small>` : ''}</p></li>`;
-      }).join('')}</ul>
-    </section>` : ''}
-
-    ${n >= 2 ? `<section class="block diag">
-      <h2>${n === 2 ? esc(GROUP.duoTitle) : dg.dominant ? esc(GROUP.dominant[dg.dominant]) : '고르게 섞인 방'}</h2>
+      }).join('')}</ul>` : ''}
+      <div class="diag">
+      <h3 class="sub-h">${n === 2 ? esc(GROUP.duoTitle) : dg.dominant ? esc(GROUP.dominant[dg.dominant]) : '고르게 섞인 방'}</h3>
       <p class="diag-line">${n === 2 ? pairLine(ms[0], ms[1]) : dg.dominant ? esc(GROUP.dominantLine[dg.dominant]) : esc(GROUP.balanced)}</p>
       <ul class="elcount">${dg.counts.map((c, e) => `<li class="${c ? '' : 'is-zero'}">${elIcon(e, 22)}<span>${ELS[e].word}</span><b>${c}</b></li>`).join('')}</ul>
       ${dg.complete ? `<p class="badge"><b>${esc(GROUP.complete.title)}</b>${esc(GROUP.complete.line)}</p>` : ''}
       ${sam.map((s) => `<p class="badge"><b>한 팀</b><span>${s.text}</span></p>`).join('')}
-      ${haps.length ? `<p class="badge"><b>찰떡</b>${haps.map((h) => `${esc(ms[h.a].nick)}${josaWa(ms[h.a].nick)} ${esc(ms[h.b].nick)}`).join(', ')} 사이엔 태어난 날 글자끼리 끌어당기는 힘이 있어요</p>` : ''}
       ${dg.missing.length ? `<ul class="missing">${dg.missing.map((e) => `<li>${elIcon(EL_ORDER.indexOf(e), 20)}${esc(GROUP.missing[e])}</li>`).join('')}</ul>` : ''}
-      <p class="note">방의 기운은 각자의 기운 친구로 셌어요</p>
-    </section>` : ''}
+      <p class="note">방의 기운은 각자의 캐릭터 기운으로 셌어요</p>
+      </div>
+    </details>` : ''}
 
   </section>`;
   armFolds();
@@ -631,7 +593,7 @@ function bondWhy(b, me, other) {
     else if (x.k === 'same') out.push('같은 기운 친구');
     else if (x.k === 'ctl') out.push('부딪히며 단단해짐');
   }
-  b.inF.forEach((f) => out.unshift(`내게 없는 ${w(f.e)} ${f.n}개`));
+  b.inF.forEach((f) => out.unshift(`나한테 없는 ${josa(w(f.e), '이', '가')} ${f.n}개`));
   b.outF.forEach((f) => out.push(`${josa(w(f.e), '을', '를')} 내가 채워 줌`));
   return out.slice(0, 2).map((t) => `<span class="nw">${esc(t)}</span>`).join(' · ');
 }
@@ -702,20 +664,16 @@ function fillHTML(ms, mi) {
   }).join('')}</ul>`;
 }
 function mapHTML(ms, mi) {
-  const bonds = bondsOf(ms);
-  let list = '';
-  if (mi >= 0) {
-    const me = ms[mi];
-    const rows = ms.map((m, j) => (j === mi ? null : { j, b: bondOf(me, m) })).filter(Boolean).sort((x, y) => y.b.score - x.b.score || x.j - y.j);
-    list = `<h3 class="sub-h">나와의 점수</h3><ol class="bonds">${rows.map(({ j, b }, k) => `<li><button data-act="pair" data-i="${j}"><b class="bs${k === 0 ? ' is-hot' : ''}">${b.score}</b><span class="bn"><strong>${esc(ms[j].nick)}</strong><em>${b.label}</em></span><small>${bondWhy(b, me, ms[j])}</small></button></li>`).join('')}</ol>
-      <h3 class="sub-h">내 빈칸 채우미</h3>${fillHTML(ms, mi)}`;
-  }
+  if (mi < 0) return `<section class="block kmap-wrap is-locked"><h2>나랑 몇 점?</h2><p class="sec-note">내 패를 넣으면 이 방 친구들과 각각 몇 점인지 보여요</p></section>`;
+  const me = ms[mi];
+  const bonds = bondsOf(ms).filter((b) => b.a === mi || b.b === mi);
+  const rows = ms.map((m, j) => (j === mi ? null : { j, b: bondOf(me, m) })).filter(Boolean).sort((x, y) => y.b.score - x.b.score || x.j - y.j);
   return `<section class="block kmap-wrap">
-    <h2>기운 지도</h2>
-    <p class="sec-note">${mi >= 0 ? '선이 굵을수록 기운이 잘 맞는 사이, 빨간 선이 나와 가장 잘 맞는 친구예요' : '선이 굵을수록 기운이 잘 맞는 사이예요, 내 패를 넣으면 나와 각자의 점수가 보여요'}</p>
+    <h2>나랑 몇 점?</h2>
+    <p class="sec-note">생일 글자끼리 얼마나 잘 맞는지 매긴 점수예요, 선이 굵을수록 잘 맞아요</p>
     ${mapSVG(ms, mi, bonds)}
-    ${list}
-    <p class="note">점수는 태어난 날 글자끼리 손잡는지, 서로 키워 주는 기운인지, 내게 없는 기운을 채워 주는지로 매겨요, 누구든 60점 밑으로는 안 내려가요</p>
+    <ol class="bonds">${rows.map(({ j, b }, k) => `<li><button data-act="pair" data-i="${j}"><b class="bs${k === 0 ? ' is-hot' : ''}">${b.score}</b><span class="bn"><strong>${esc(ms[j].nick)}</strong><em>${k === 0 ? '가장 잘 맞는 친구' : b.label}</em></span><small>${bondWhy(b, me, ms[j])}</small></button></li>`).join('')}</ol>
+    <p class="note">누구든 60점은 넘어요, 친구를 누르면 둘이 어떤 사이인지 보여요</p>
   </section>`;
 }
 
@@ -894,7 +852,7 @@ async function shareRoom() {
   const room = curRoom;
   const url = roomURL(room);
   const mine = meIn(room) >= 0 && store.me ? paeInfo(store.me.idx).title : '';
-  const text = mine ? `나는 ${josa(mine, '이래', '래')}\n${room.name} 병풍에 너도 패 넣어 봐, 누가 누구 귀인인지 나와` : `${room.name} 병풍에 패 넣어 봐\n누가 누구 귀인인지 나와`;
+  const text = mine ? `나는 ${josa(mine, '이래', '래')}\n${room.name} 병풍에 너도 패 넣어 봐, 너랑 나 몇 점인지 나와` : `${room.name} 병풍에 패 넣어 봐\n너랑 나 몇 점인지 나와`;
   if (navigator.share) {
     try { await navigator.share({ title: `${room.name} 병풍`, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }

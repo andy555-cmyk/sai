@@ -157,7 +157,7 @@ export function bondOf(a, b) {
   // a 입장에서 붙이는 이름
   let label;
   if (parts.some((x) => x.k === 'stemhap' || x.k === 'branchhap')) label = '찰떡';
-  else if (inF.length) label = '빈칸 채우미';
+  else if (inF.length) label = '채워 주는 사이';
   else if (p.kind === 'gen') label = p.dir === 'in' ? '키워 주는 사이' : '내가 키우는 사이';
   else if (outF.length) label = '내가 채워 주는 사이';
   else if (samhapPair(a.idx, b.idx)) label = '한 팀 후보';

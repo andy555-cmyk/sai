@@ -148,7 +148,7 @@ export async function roomBlob(room, { titles, dg, slots, mi }) {
   const head = ms.length === 2 ? GROUP.duoTitle : dg.dominant ? GROUP.dominant[dg.dominant] : '고르게 섞인 방';
   text(ctx, head, W / 2, y, `800 46px ${SANS}`, INK);
   if (dg.complete) text(ctx, GROUP.complete.title, W / 2, y + 58, `700 32px ${SANS}`, INK2);
-  text(ctx, '귀인은 방에 들어온 사람에게만 보여요', W / 2, H - 140, `500 32px ${SANS}`, INK2);
+  text(ctx, '나랑 몇 점인지는 방에 들어오면 보여요', W / 2, H - 140, `500 32px ${SANS}`, INK2);
   text(ctx, SITE, W / 2, H - 86, `400 30px ${SANS}`, SUB);
   return toBlob(cv);
 }
