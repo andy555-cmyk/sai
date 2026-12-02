@@ -1,10 +1,10 @@
 // 쉬운 판: 생일 → 10가지 캐릭터 중 하나(사주의 「나」 글자) → 친구랑 몇 점
-import { fromBirth, STEM_HANJA, STEM_KO, iljuHanja } from '../js/saju.js';
-import { fourPillars } from '../js/pillars.js';
+import { fromBirth, STEM_HANJA, STEM_KO, BRANCH_HANJA, iljuHanja } from '../js/saju.js';
+import { fourPillars, BRANCH_EL } from '../js/pillars.js';
 import { cardSVG } from '../js/art.js';
 import { STEMS } from '../js/content.js';
 import { CHAR_KEYS } from '../js/data.js';
-import { todayFor, EL_WORD as ELW } from './today.js?v=12021551';
+import { todayFor, EL_WORD as ELW } from './today.js?v=12021556';
 
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -154,6 +154,38 @@ function viewHome(q) {
   });
 }
 
+const ELC = ['#3F8A5C', '#D2492F', '#C99A1E', '#8E98A1', '#25406B'];
+const ELS = ['#E3F0E7', '#FBE4DE', '#F7EDD2', '#ECEEF0', '#DFE6F2'];
+// 사주 8글자 표: 시·일·월·년, 위 글자(천간)·아래 글자(지지), 「나」 칸만 굵게
+function eightHTML(s, idx, pq) {
+  const pp = (pq || '').split('.').map((x) => (x === '' ? null : +x));
+  const P = pp.length === 4 ? pp : [null, null, idx, null];
+  const cols = [['시', P[3]], ['날', P[2]], ['달', P[1]], ['해', P[0]]];
+  const cell = (ch, e, me) => `<span class="g${me ? ' is-me' : ''}" style="--c:${ELC[e]};--s:${ELS[e]}"><b>${ch}</b><small>${EL[e]}</small>${me ? '<em>이게 나</em>' : ''}</span>`;
+  const none = '<span class="g is-none"><b>?</b><small>모름</small></span>';
+  return `<div class="eight" role="img" aria-label="사주 8글자, 태어난 날 위 글자가 나">
+    ${cols.map(([lab, v], k) => `<div class="col"><i>${lab}</i>${v == null ? none + none : cell(STEM_HANJA[v % 10], Math.floor((v % 10) / 2), k === 1) + cell(BRANCH_HANJA[v % 12], BRANCH_EL[v % 12], false)}</div>`).join('')}
+  </div>`;
+}
+// 많은 기운이 「나」에게 어떤 사이인지로 풀이 — 캐릭터는 나, 둘레 글자는 나를 둘러싼 환경
+const REL = {
+  same: (m, me) => `둘레에도 나와 같은 ${m} 기운이 많아요, 내 편이 든든하고 내 고집도 센 ${me}예요`,
+  out: (m, me, my) => `${my}${jo(my, '이', '가')} ${m}${jo(m, '을', '를')} 키우듯, 내 힘이 밖으로 잘 흘러나가요, 재주와 말이 잘 나오는 ${me}예요`,
+  ctl: (m, me, my) => `${my}${jo(my, '이', '가')} ${m}${jo(m, '을', '를')} 다루는 사이라, 챙기고 벌일 일이 많아요, 손이 바쁜 ${me}예요`,
+  hit: (m, me, my) => `${m}${jo(m, '은', '는')} ${my}${jo(my, '을', '를')} 다듬는 기운이에요, 깎이고 다듬어지며 단단해지는 ${me}예요, 책임감도 강해요`,
+  feed: (m, me, my) => `${m}${jo(m, '은', '는')} ${my}${jo(my, '을', '를')} 키워 주는 기운이에요, 둘레의 도움을 많이 받고 배우는 힘이 큰 ${me}예요`,
+};
+function whyLine(s, cnt, mine, known) {
+  const a = el(s);
+  const around = cnt.map((x, e) => (e === a ? x - 1 : x));     // 「나」 한 글자는 빼고 센 둘레
+  const mx = Math.max(...around);
+  const m = around.indexOf(mx);
+  const k = m === a ? 'same' : (a + 1) % 5 === m ? 'out' : (a + 2) % 5 === m ? 'ctl' : (m + 2) % 5 === a ? 'hit' : 'feed';
+  const me = typeName(s), my = EL[a];
+  const none = cnt.map((x, e) => (x === 0 ? EL[e] : '')).filter(Boolean);
+  return `<p class="why-1"><b>캐릭터는 「나」 한 글자로 정해져요</b><br>${mine} 태어난 날 위 글자가 ${STEM_HANJA[s]}(${my})라서 ${me}형이에요<br>나머지 ${known ? '일곱' : '다섯'} 글자는 나를 둘러싼 환경이에요</p>
+    <p class="why-2"><b>${EL[m]} ${mx}개가 가장 많아요</b> → ${REL[k](EL[m], me, my)}${none.length ? `<br>${none.join('·')} 기운은 없어요, ${none[0]} 많은 친구가 채워 줘요` : ''}</p>`;
+}
 function viewType(s, q) {
   const st = STEMS[s];
   const n = clean(q.get('n')) || '나';
@@ -187,9 +219,9 @@ function viewType(s, q) {
     <p class="r-tag">${esc(st.tagline)}</p>
   </section>
   ${c ? `<section class="card">
-    <h2>패에 든 다섯 기운</h2>
-    <ul class="bars">${cnt.map((x, e) => `<li><span>${EL[e]}</span><i style="--w:${x / (known ? 8 : 6) * 100}%;--c:${['#3F8A5C', '#D2492F', '#C99A1E', '#8E98A1', '#25406B'][e]}"></i><b>${x}</b></li>`).join('')}</ul>
-    <p class="bars-say">${most.join('·')} 기운이 가장 많고${none.length ? `, ${none.join('·')} 기운은 없어요. 없는 기운은 그 기운 많은 친구가 채워 줘요` : ', 다섯 기운이 다 들어 있어요'}</p>
+    <h2>왜 ${typeName(s)}형일까</h2>
+    ${eightHTML(s, idx, q.get('p'))}
+    ${whyLine(s, cnt, mine, known)}
     ${known ? '' : `<p class="hint">태어난 시간을 넣으면 8글자로 더 정확해져요 · <a href="#/">시간 넣고 다시 받기</a></p>`}
   </section>` : ''}
   <section class="card">
