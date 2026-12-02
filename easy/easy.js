@@ -4,7 +4,7 @@ import { fourPillars } from '../js/pillars.js';
 import { cardSVG } from '../js/art.js';
 import { STEMS } from '../js/content.js';
 import { CHAR_KEYS } from '../js/data.js';
-import { todayFor, EL_WORD as ELW } from './today.js';
+import { todayFor, EL_WORD as ELW } from './today.js?v=12021551';
 
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
