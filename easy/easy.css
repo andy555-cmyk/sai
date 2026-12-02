@@ -112,3 +112,35 @@ img{display:block;max-width:100%;height:auto}
 .lk-more{list-style:none;display:grid;gap:6px;margin-top:12px;font-size:16px}
 .lk-more small{display:inline-block;width:92px}
 .t-how{margin-top:14px;font-size:14px;color:#6B6B6B}
+:root{--han:"Gowun Batang","Apple SD Gothic Neo",serif}
+.hero-sub{margin-top:10px;font-size:16px;color:var(--ink2)}
+.f>span em{font-style:normal;font-weight:500;color:var(--ink2);font-size:14px;margin-left:6px}
+.hm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:14px;color:var(--ink2)}
+.hint a{color:var(--ink);font-weight:700}
+.result .pae{width:min(280px,76vw);margin:10px auto 0}
+.pae{position:relative;aspect-ratio:600/1000;container-type:inline-size;filter:drop-shadow(0 18px 24px rgba(30,24,14,.18))}
+.pae>svg{position:absolute;inset:0;width:100%;height:100%}
+.pae-seal{position:absolute;left:74.33%;top:12.2%;width:11%;height:6.6%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--han);font-weight:700;color:#FFF4E6;font-size:4.3cqw;line-height:1.05}
+.pae-seal i{font-style:normal}
+.pae-name{position:absolute;left:6%;right:6%;top:61%;text-align:center;font-weight:800;font-size:11cqw;line-height:1.15;letter-spacing:-.04em;color:#241E15}
+.pae-name small{display:block;font-weight:600;font-size:5cqw;letter-spacing:-.01em;color:#6A5A3E;margin-bottom:1cqw}
+.pae-cnt{position:absolute;left:4%;right:4%;top:91.1%;text-align:center;font-size:4.6cqw;font-weight:600;color:#6A5A3E;white-space:nowrap;line-height:1}
+.pae svg image{transform-box:fill-box;transform-origin:50% 100%;animation:bob 5.5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.6%)}}
+@media (prefers-reduced-motion:reduce){.pae svg image{animation:none}}
+.result .r-tag{margin-top:18px}
+.bars{list-style:none;display:grid;gap:8px}
+.bars li{display:grid;grid-template-columns:40px 1fr 20px;align-items:center;gap:10px;font-size:15px;font-weight:700}
+.bars i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--c) var(--w),#EFECE6 var(--w))}
+.bars b{text-align:right}
+.bars-say{margin-top:12px;font-size:16px}
+.card .share{padding:16px 0 0}
+.today h2{font-size:24px}
+.today .t-star{font-size:16px;vertical-align:3px;margin-left:4px;white-space:nowrap}
+.t-more{margin-top:14px}
+.t-more summary{cursor:pointer;font-weight:700;font-size:15px;list-style:none}
+.t-more summary::-webkit-details-marker{display:none}
+.t-more summary::after{content:" +";color:var(--ink2)}
+.t-more[open] summary::after{content:" −"}
+.again{margin-bottom:6px}
