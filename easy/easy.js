@@ -2,6 +2,7 @@
 import { fromBirth, STEM_HANJA, STEM_KO } from '../js/saju.js';
 import { STEMS } from '../js/content.js';
 import { CHAR_KEYS } from '../js/data.js';
+import { todayFor, EL_WORD as ELW } from './today.js';
 
 const app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -45,11 +46,38 @@ function friendFrom(q) {
 }
 const face = (s, cls = '') => `<span class="face ${cls}" style="--c:${COLOR[s]};--s:${SOFT[s]}"><img src="${imgS(s)}" alt="" width="195" height="240"></span>`;
 
+const saved = () => { try { const v = JSON.parse(localStorage.getItem('sai.easy')); return v && /^\d$/.test(String(v.s)) ? v : null; } catch (e) { return null; } };
+function todayHTML(s, i) {
+  const T = todayFor(s, i);
+  const d = T.d, c = T.color, h = T.help;
+  const mo = T.date.getMonth() + 1, da = T.date.getDate();
+  const stars = '★'.repeat(T.star) + '☆'.repeat(5 - T.star);
+  return `<section class="today">
+    <p class="t-date">${mo}월 ${da}일 오늘의 기운</p>
+    <h2>${esc(d.name)}</h2>
+    <p class="t-star" aria-label="5점 중 ${T.star}점">${stars}</p>
+    <p class="t-line">${esc(d.line)}</p>
+    ${T.extra ? `<p class="t-extra">${esc(T.extra)}</p>` : ''}
+    <dl class="t-grid">
+      <div><dt>일</dt><dd>${esc(d.work)}</dd></div>
+      <div><dt>사람</dt><dd>${esc(d.people)}</dd></div>
+      <div><dt>돈</dt><dd>${esc(d.money)}</dd></div>
+      <div><dt>조심</dt><dd>${esc(d.care)}</dd></div>
+    </dl>
+    <div class="lucky">
+      <div class="lk"><span class="sw" style="background:${c.hex}"></span><p><small>오늘 좋은 색</small><b>${c.name}</b><span>${c.sub}</span></p></div>
+      <div class="lk"><span class="lk-faces">${face(h * 2, 'xs')}${face(h * 2 + 1, 'xs')}</span><p><small>오늘 나랑 맞는 기운</small><b>${ELW[h]}</b><span>${typeName(h * 2)}·${typeName(h * 2 + 1)}형 친구</span></p></div>
+    </div>
+    <ul class="lk-more"><li><small>숫자</small>${c.num}</li><li><small>방향</small>${c.dir}</li><li><small>챙기면 좋은 것</small>${c.thing}</li></ul>
+    <p class="t-how">오늘 날짜를 사주 글자로 쓰면 ${T.ilju}, 위 글자가 나에게 ${d.ko}(${d.hanja})${jo(d.ko, "이라서", "라서")} 이렇게 봤어요, 내일은 또 바뀌어요</p>
+  </section>`;
+}
 function viewHome(q) {
   const fr = friendFrom(q);
   const y0 = new Date().getFullYear();
   app.innerHTML = `
   ${fr ? `<section class="fr-banner">${face(fr.s, 'sm')}<p><b>${esc(fr.n)}</b>님은 <b>${typeName(fr.s)}형</b>이에요<br>내 생일을 넣으면 둘이 몇 점인지 나와요</p></section>` : ''}
+  ${!fr && saved() ? `<a class="back" href="#/t/${saved().s}?n=${encodeURIComponent(saved().n)}&i=${saved().i}">${face(saved().s, 'xs')}<span><b>${esc(saved().n === '나' ? '내' : saved().n + '님')} 오늘의 기운 보기</b><small>${typeName(saved().s)}형 · 날마다 바뀌어요</small></span></a>` : ''}
   <section class="hero">
     <p class="kicker">생일만 넣으면</p>
     <h1>나는 10가지 사주 캐릭터 중<br>누구일까</h1>
@@ -75,7 +103,8 @@ function viewHome(q) {
     e.preventDefault();
     const r = fromBirth({ y: +f.y.value, m: +f.m.value, d: +f.d.value, lunar: f.cal.value === 'lunar', leap: f.leap.checked });
     if (!r.ok) { f.querySelector('.err').textContent = r.err; return; }
-    const p = new URLSearchParams({ n: clean(f.n.value) || '나' });
+    const p = new URLSearchParams({ n: clean(f.n.value) || '나', i: r.idx });
+    if (!fr) { try { localStorage.setItem('sai.easy', JSON.stringify({ s: r.idx % 10, i: r.idx, n: clean(f.n.value) || '나' })); } catch (e) {} }
     if (fr) { p.set('f', fr.s); p.set('fn', fr.n); }
     location.hash = `#/t/${r.idx % 10}?${p}`;
   });
@@ -103,6 +132,7 @@ function viewType(s, q) {
     <p class="r-nick" style="--c:${COLOR[s]}">${NICK[s]}</p>
     <p class="r-tag">${esc(st.tagline)}</p>
   </section>
+  ${todayHTML(s, /^\d+$/.test(q.get('i') || '') ? +q.get('i') : null)}
   <section class="card">
     <h2>이런 사람이에요</h2>
     <ul class="dots">${st.traits.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
